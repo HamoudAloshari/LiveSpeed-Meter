@@ -46,7 +46,7 @@ class LiveMeterService:Service(){
    val todayWifi=if(wifi)(if(wifiDay!=key)0L else prefs.getLong("wifi_today",0))+delta else if(wifiDay!=key)0L else prefs.getLong("wifi_today",0)
    val todayCell=if(cell)(if(cellDay!=key)0L else prefs.getLong("cell_today",0))+delta else if(cellDay!=key)0L else prefs.getLong("cell_today",0)
    editor.putFloat("down",down.toFloat()).putFloat("up",up.toFloat()).putBoolean("wifi",wifi).putBoolean("cell",cell).putLong("today_bytes",todayWifi+todayCell).apply()
-   checkLimit(todayWifi+todayCell)
+   checkLimit(todayWifi+todayCell)\n   checkSpeed(down)
    val net=when{wifi->"Wi-Fi ●    بيانات ○";cell->"Wi-Fi ○    بيانات ●";else->"لا يوجد اتصال نشط"}
    val title="↑ "+formatRate(up)+"    ↓ "+formatRate(down)
    getSystemService(NotificationManager::class.java).notify(41,buildNotification(title,net+"  •  اليوم "+formatBytes(todayWifi+todayCell)))
@@ -67,6 +67,19 @@ class LiveMeterService:Service(){
     .setContentTitle("LiveSpeed Meter • تنبيه الاستخدام").setContentText("وصل استهلاكك الشهري إلى الحد المحدد.")
     .setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).build()
    getSystemService(NotificationManager::class.java).notify(42,n)
+  }
+ }
+ private fun checkSpeed(download:Double){
+  if(!prefs.getBoolean("speed_alert",false))return
+  val limit=(prefs.getString("speed_limit","10")?.toDoubleOrNull()?:10.0)*1048576.0
+  val now=SystemClock.elapsedRealtime()
+  val last=prefs.getLong("speed_alert_last",0L)
+  if(download>=limit&&now-last>=300000L){
+   prefs.edit().putLong("speed_alert_last",now).apply()
+   val n=NotificationCompat.Builder(this,"usage_alert_channel").setSmallIcon(android.R.drawable.stat_notify_more)
+    .setContentTitle("LiveSpeed Meter • تنبيه السرعة").setContentText("سرعة التنزيل تجاوزت الحد الذي حددته: "+formatRate(download))
+    .setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).build()
+   getSystemService(NotificationManager::class.java).notify(43,n)
   }
  }
  private fun isTransport(t:Int):Boolean{val cm=getSystemService(ConnectivityManager::class.java);val caps=cm.activeNetwork?.let{cm.getNetworkCapabilities(it)}?:return false;return caps.hasTransport(t)}
