@@ -73,6 +73,7 @@ class MainActivity:ComponentActivity(){
        DropdownMenuItem(text={Text(if(running)"إيقاف المراقبة" else "بدء المراقبة",color=if(running)Red else Green,fontWeight=FontWeight.Bold)},onClick={menu=false;if(running)stopMonitor() else startMonitor();running=!running})
        DropdownMenuItem(text={Text("الرئيسية")},onClick={menu=false;page="الرئيسية"})
        DropdownMenuItem(text={Text("استهلاك التطبيقات")},onClick={menu=false;page="التطبيقات"})
+       DropdownMenuItem(text={Text("اختبار السرعة")},onClick={menu=false;page="اختبار السرعة"})
        DropdownMenuItem(text={Text("الإعدادات")},onClick={menu=false;page="الإعدادات"})
        DropdownMenuItem(text={Text("عن التطبيق")},onClick={menu=false;page="عن التطبيق"})
       }}
@@ -86,6 +87,7 @@ class MainActivity:ComponentActivity(){
       "الرئيسية"->Home(p,down,up,wifi,cell,offset){offset=it}
       "الإعدادات"->SettingsPage(p){refresh++}
       "التطبيقات"->AppUsagePage(this@MainActivity)
+      "اختبار السرعة"->SpeedTestPage()
       else->AboutPage(this@MainActivity)
      }
     }
@@ -212,6 +214,43 @@ class MainActivity:ComponentActivity(){
   item{CardBox{Text("الخصوصية",color=Navy,fontWeight=FontWeight.Bold);Text("تُستخدم إحصاءات حركة الشبكة في Android لحساب السرعة والاستهلاك. تُحفظ الإحصاءات محلياً على الجهاز ولا يقرأ التطبيق محتوى التصفح أو كلمات المرور.",color=Gray,fontSize=12.sp)}}
  }
 }
+@Composable private fun SpeedTestPage(){
+ var running by remember{mutableStateOf(false)}
+ var result by remember{mutableStateOf<SpeedTestResult?>(null)}
+ var error by remember{mutableStateOf<String?>(null)}
+ val scope=rememberCoroutineScope()
+ LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+  item{Text("اختبار سرعة الإنترنت",color=Navy,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}
+  item{CardBox{
+   Text("اختبار فعلي عبر خوادم الإنترنت",color=Navy,fontWeight=FontWeight.Bold)
+   Text("يقيس سرعة التنزيل والرفع، ومتوسط زمن الاستجابة والتذبذب ونسبة فشل محاولات الاتصال.",color=Gray,fontSize=12.sp)
+   Spacer(Modifier.height(10.dp))
+   Button(enabled=!running,onClick={
+    running=true;error=null
+    scope.launch{
+     try{result=withContext(kotlinx.coroutines.Dispatchers.IO){SpeedTestRunner.run()}}
+     catch(e:Exception){error=e.message?:"تعذر إكمال الاختبار"}
+     finally{running=false}
+    }
+   },modifier=Modifier.fillMaxWidth()){Text(if(running)"جارٍ الاختبار..." else "ابدأ اختبار السرعة")}
+   if(running){Spacer(Modifier.height(10.dp));LinearProgressIndicator(Modifier.fillMaxWidth())}
+  }}
+  result?.let{r->
+   item{CardBox{
+    Text("سرعة التنزيل",color=Blue,fontSize=12.sp);Text(String.format(Locale.US,"%.2f Mbps",r.downloadMbps),color=Navy,fontSize=28.sp,fontWeight=FontWeight.ExtraBold)
+    Spacer(Modifier.height(8.dp));Text("سرعة الرفع",color=Green,fontSize=12.sp);Text(String.format(Locale.US,"%.2f Mbps",r.uploadMbps),color=Navy,fontSize=25.sp,fontWeight=FontWeight.Bold)
+   }}
+   item{CardBox{
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Ping",color=Gray);Text(String.format(Locale.US,"%.1f ms",r.pingMs),color=Navy,fontWeight=FontWeight.Bold)}
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Jitter",color=Gray);Text(String.format(Locale.US,"%.1f ms",r.jitterMs),color=Navy,fontWeight=FontWeight.Bold)}
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("فشل الاتصال",color=Gray);Text(String.format(Locale.US,"%.1f%%",r.packetLoss),color=if(r.packetLoss>0)Red else Green,fontWeight=FontWeight.Bold)}
+   }}
+  }
+  error?.let{message->item{Text("تعذر الاختبار: "+message,color=Red,fontSize=12.sp)}}
+  item{Text("ملاحظة: Ping وJitter وفقدان الحزم محسوبة من 8 طلبات HTTP تجريبية، وليست قياس ICMP خاماً. النتائج تتأثر بالخادم والاتصال ووقت الاختبار.",color=Gray,fontSize=10.sp)}
+ }
+}
+
 private data class AppTraffic(val label:String,val rx:Long,val tx:Long)
 private fun hasUsageAccess(context:Context):Boolean{
  val appOps=context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
