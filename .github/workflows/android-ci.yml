@@ -10,8 +10,6 @@ jobs:
   debug-build:
     runs-on: ubuntu-latest
     steps:
-      # This repository uses Git SHA-256 object IDs. Configure Git before
-      # actions/checkout initializes its local repository.
       - name: Configure Git SHA-256 object format
         run: git config --global init.defaultObjectFormat sha256
       - name: Checkout
@@ -25,7 +23,12 @@ jobs:
           java-version: '17'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
       - name: Compile debug APK
         run: gradle --no-daemon assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveSpeed-Meter-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
