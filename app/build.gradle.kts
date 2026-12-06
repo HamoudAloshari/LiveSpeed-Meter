@@ -13,7 +13,15 @@ android {
         versionCode = 2
         versionName = "1.1.0"
     }
-    signingConfigs {\n        create("release") {\n            storeFile = rootProject.file("release-key.jks")\n            storePassword = System.getenv("YWR_STORE_PASSWORD")\n            keyAlias = System.getenv("YWR_KEY_ALIAS") ?: "yemenworldradio"\n            keyPassword = System.getenv("YWR_KEY_PASSWORD")\n        }\n    }\n    buildTypes {
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("release-key.jks")
+            storePassword = System.getenv("YWR_STORE_PASSWORD")
+            keyAlias = System.getenv("YWR_KEY_ALIAS") ?: "yemenworldradio"
+            keyPassword = System.getenv("YWR_KEY_PASSWORD")
+        }
+    }
+    buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
