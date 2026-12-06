@@ -46,7 +46,8 @@ class LiveMeterService:Service(){
    val todayWifi=if(wifi)(if(wifiDay!=key)0L else prefs.getLong("wifi_today",0))+delta else if(wifiDay!=key)0L else prefs.getLong("wifi_today",0)
    val todayCell=if(cell)(if(cellDay!=key)0L else prefs.getLong("cell_today",0))+delta else if(cellDay!=key)0L else prefs.getLong("cell_today",0)
    editor.putFloat("down",down.toFloat()).putFloat("up",up.toFloat()).putBoolean("wifi",wifi).putBoolean("cell",cell).putLong("today_bytes",todayWifi+todayCell).apply()
-   checkLimit(todayWifi+todayCell)\n   checkSpeed(down)
+   checkLimit(todayWifi+todayCell)
+   checkSpeed(down)
    val net=when{wifi->"Wi-Fi ●    بيانات ○";cell->"Wi-Fi ○    بيانات ●";else->"لا يوجد اتصال نشط"}
    val title="↑ "+formatRate(up)+"    ↓ "+formatRate(down)
    getSystemService(NotificationManager::class.java).notify(41,buildNotification(title,net+"  •  اليوم "+formatBytes(todayWifi+todayCell)))
