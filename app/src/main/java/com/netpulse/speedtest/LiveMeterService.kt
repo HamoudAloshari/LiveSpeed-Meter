@@ -41,10 +41,10 @@ class LiveMeterService:Service(){
    val cellDay=prefs.getString("cell_day",key)
    if(wifiDay!=key)editor.putLong("wifi_today",0).putString("wifi_day",key)
    if(cellDay!=key)editor.putLong("cell_today",0).putString("cell_day",key)
-   if(wifi){val v=prefs.getLong("wifi_"+key,0)+delta;editor.putLong("wifi_"+key,v).putLong("wifi_today",prefs.getLong("wifi_today",0)+delta)}
-   else if(cell){val v=prefs.getLong("cell_"+key,0)+delta;editor.putLong("cell_"+key,v).putLong("cell_today",prefs.getLong("cell_today",0)+delta)}
-   val todayWifi=if(wifi)prefs.getLong("wifi_today",0)+delta else if(wifiDay!=key)0L else prefs.getLong("wifi_today",0)
-   val todayCell=if(cell)prefs.getLong("cell_today",0)+delta else if(cellDay!=key)0L else prefs.getLong("cell_today",0)
+   if(wifi){val v=prefs.getLong("wifi_"+key,0)+delta;val base=if(wifiDay!=key)0L else prefs.getLong("wifi_today",0);editor.putLong("wifi_"+key,v).putLong("wifi_today",base+delta)}
+   else if(cell){val v=prefs.getLong("cell_"+key,0)+delta;val base=if(cellDay!=key)0L else prefs.getLong("cell_today",0);editor.putLong("cell_"+key,v).putLong("cell_today",base+delta)}
+   val todayWifi=if(wifi)(if(wifiDay!=key)0L else prefs.getLong("wifi_today",0))+delta else if(wifiDay!=key)0L else prefs.getLong("wifi_today",0)
+   val todayCell=if(cell)(if(cellDay!=key)0L else prefs.getLong("cell_today",0))+delta else if(cellDay!=key)0L else prefs.getLong("cell_today",0)
    editor.putFloat("down",down.toFloat()).putFloat("up",up.toFloat()).putBoolean("wifi",wifi).putBoolean("cell",cell).putLong("today_bytes",todayWifi+todayCell).apply()
    checkLimit(todayWifi+todayCell)
    val net=when{wifi->"Wi-Fi ●    بيانات ○";cell->"Wi-Fi ○    بيانات ●";else->"لا يوجد اتصال نشط"}
