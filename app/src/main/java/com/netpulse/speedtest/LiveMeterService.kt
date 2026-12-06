@@ -24,6 +24,7 @@ class LiveMeterService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        prefs.edit().putBoolean("service_started", true).apply()
         createChannel()
         startForeground(41, buildNotification("↑ 0 KB/s    ↓ 0 KB/s", "جارٍ بدء مراقبة الإنترنت"))
         scope.launch { monitor() }
@@ -91,7 +92,7 @@ class LiveMeterService : Service() {
         bytes >= 1048576L -> String.format(java.util.Locale.US, "%.1f MB", bytes / 1048576.0)
         else -> String.format(java.util.Locale.US, "%.0f KB", bytes / 1024.0)
     }
-    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+    override fun onDestroy() { prefs.edit().putBoolean("service_started", false).apply(); scope.cancel(); super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
     companion object { const val ACTION_UPDATE = "com.netpulse.speedtest.LIVE_UPDATE" }
 }
