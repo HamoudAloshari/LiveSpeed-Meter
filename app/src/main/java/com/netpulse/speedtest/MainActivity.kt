@@ -4,6 +4,13 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.app.AppOpsManager
+import android.app.usage.NetworkStats
+import android.app.usage.NetworkStatsManager
+import android.content.Context
+import android.provider.Settings
+import android.os.Process
+import kotlinx.coroutines.withContext
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -65,6 +72,7 @@ class MainActivity:ComponentActivity(){
       Box{TextButton(onClick={menu=true}){Text("⋮",fontSize=30.sp,fontWeight=FontWeight.Bold,color=Navy)};DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
        DropdownMenuItem(text={Text(if(running)"إيقاف المراقبة" else "بدء المراقبة",color=if(running)Red else Green,fontWeight=FontWeight.Bold)},onClick={menu=false;if(running)stopMonitor() else startMonitor();running=!running})
        DropdownMenuItem(text={Text("الرئيسية")},onClick={menu=false;page="الرئيسية"})
+       DropdownMenuItem(text={Text("استهلاك التطبيقات")},onClick={menu=false;page="التطبيقات"})
        DropdownMenuItem(text={Text("الإعدادات")},onClick={menu=false;page="الإعدادات"})
        DropdownMenuItem(text={Text("عن التطبيق")},onClick={menu=false;page="عن التطبيق"})
       }}
@@ -77,6 +85,7 @@ class MainActivity:ComponentActivity(){
      when(page){
       "الرئيسية"->Home(p,down,up,wifi,cell,offset){offset=it}
       "الإعدادات"->SettingsPage(p){refresh++}
+      "التطبيقات"->AppUsagePage(this@MainActivity)
       else->AboutPage(this@MainActivity)
      }
     }
@@ -203,6 +212,60 @@ class MainActivity:ComponentActivity(){
   item{CardBox{Text("الخصوصية",color=Navy,fontWeight=FontWeight.Bold);Text("تُستخدم إحصاءات حركة الشبكة في Android لحساب السرعة والاستهلاك. تُحفظ الإحصاءات محلياً على الجهاز ولا يقرأ التطبيق محتوى التصفح أو كلمات المرور.",color=Gray,fontSize=12.sp)}}
  }
 }
+private data class AppTraffic(val label:String,val rx:Long,val tx:Long)
+private fun hasUsageAccess(context:Context):Boolean{
+ val appOps=context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+ return appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,Process.myUid(),context.packageName)==AppOpsManager.MODE_ALLOWED
+}
+private fun loadAppTraffic(context:Context):List<AppTraffic>{
+ val manager=context.getSystemService(Context.NETWORK_STATS_SERVICE) as NetworkStatsManager
+ val end=System.currentTimeMillis()
+ val start=Calendar.getInstance().apply{set(Calendar.DAY_OF_MONTH,1);set(Calendar.HOUR_OF_DAY,0);set(Calendar.MINUTE,0);set(Calendar.SECOND,0)}.timeInMillis
+ val result=mutableListOf<AppTraffic>()
+ for(app in context.packageManager.getInstalledApplications(0)){
+  var rx=0L;var tx=0L
+  for(type in listOf(android.net.ConnectivityManager.TYPE_WIFI,android.net.ConnectivityManager.TYPE_MOBILE)){
+   try{
+    val stats=manager.queryDetailsForUid(type,null,start,end,app.uid)
+    val bucket=NetworkStats.Bucket()
+    while(stats.hasNextBucket())if(stats.getNextBucket(bucket)){rx+=bucket.rxBytes;tx+=bucket.txBytes}
+    stats.close()
+   }catch(_:Exception){}
+  }
+  if(rx+tx>0)result.add(AppTraffic(context.packageManager.getApplicationLabel(app).toString(),rx,tx))
+ }
+ return result.sortedByDescending{it.rx+it.tx}.take(40)
+}
+@Composable private fun AppUsagePage(activity:ComponentActivity){
+ var allowed by remember{mutableStateOf(hasUsageAccess(activity))}
+ var rows by remember{mutableStateOf(emptyList<AppTraffic>())}
+ var loading by remember{mutableStateOf(false)}
+ LaunchedEffect(allowed){if(allowed){loading=true;rows=withContext(kotlinx.coroutines.Dispatchers.IO){loadAppTraffic(activity)};loading=false}}
+ LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+  item{Text("استهلاك التطبيقات",color=Navy,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}
+  if(!allowed)item{CardBox{
+   Text("يلزم تفعيل صلاحية الوصول إلى بيانات الاستخدام",color=Navy,fontWeight=FontWeight.Bold)
+   Text("افتح إعدادات الوصول إلى بيانات الاستخدام واسمح لـ LiveSpeed Meter. قد تختلف البيانات المتاحة حسب إصدار أندرويد والشركة المصنّعة.",color=Gray,fontSize=12.sp)
+   Spacer(Modifier.height(8.dp))
+   Button(onClick={activity.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))}){Text("فتح إعدادات الصلاحية")}
+  }} else {
+   item{Text("إحصاءات الشبكة منذ بداية الشهر. قد لا يعرض أندرويد بيانات جميع التطبيقات أو كل أنواع الشبكات.",color=Gray,fontSize=11.sp)}
+   if(loading)item{CircularProgressIndicator()}
+   if(rows.isEmpty()&&!loading)item{Text("لا توجد بيانات متاحة لهذه الفترة.",color=Gray)}
+   items(rows.size){i->val row=rows[i];CardBox{
+    Text(row.label,color=Navy,fontWeight=FontWeight.Bold,fontSize=14.sp)
+    Spacer(Modifier.height(5.dp))
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+     Text("تنزيل: "+formatBytes(row.rx),color=Blue,fontSize=12.sp)
+     Text("رفع: "+formatBytes(row.tx),color=Green,fontSize=12.sp)
+    }
+    Text("الإجمالي: "+formatBytes(row.rx+row.tx),color=Navy,fontSize=12.sp,fontWeight=FontWeight.Bold)
+   }}
+   item{OutlinedButton(onClick={allowed=hasUsageAccess(activity)},modifier=Modifier.fillMaxWidth()){Text("تحديث الإحصاءات")}}
+  }
+ }
+}
+
 private fun formatSpeed(v:Float,p:android.content.SharedPreferences):String{
  val unit=p.getString("speed_unit","auto")
  return when(unit){"KB"->String.format(Locale.US,"%.1f KB/s",v/1024);"MB"->String.format(Locale.US,"%.2f MB/s",v/1048576);else->when{v>=1048576->String.format(Locale.US,"%.2f MB/s",v/1048576);v>=1024->String.format(Locale.US,"%.1f KB/s",v/1024);else->String.format(Locale.US,"%.0f B/s",v)}}
