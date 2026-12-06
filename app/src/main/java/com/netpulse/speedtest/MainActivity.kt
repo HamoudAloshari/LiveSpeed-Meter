@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
                     down = p.getFloat("down", 0f); up = p.getFloat("up", 0f)
                     today = p.getLong("today_bytes", 0L)
                     wifi = p.getBoolean("wifi", false); cell = p.getBoolean("cell", false)
+                    running = p.getBoolean("service_started", false)
                     delay(1000)
                 }
             }
