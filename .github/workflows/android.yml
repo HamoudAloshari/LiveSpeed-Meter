@@ -9,11 +9,18 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: refs/heads/main
-          fetch-depth: 0
+      - name: Download source archive (avoid Git SHA-256 checkout incompatibility)
+        env:
+          GH_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 "https://codeload.github.com/${GH_REPOSITORY}/zip/refs/heads/main" --output source.zip
+          mkdir source
+          unzip -q source.zip -d source
+          shopt -s dotglob
+          cp -a source/*/. .
+          rm -rf source source.zip
+          test -f app/build.gradle.kts
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -24,12 +31,8 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build debug APK and release AAB
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           gradle --no-daemon assembleDebug bundleRelease
           mkdir -p release-output
           cp app/build/outputs/apk/debug/app-debug.apk release-output/NetPulse-Test.apk
@@ -41,7 +44,8 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+          set -euo pipefail
+          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
             echo "$KEYSTORE_B64" | base64 --decode > upload-key.jks
             jarsigner -keystore upload-key.jks -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" release-output/NetPulse-Play-Unsigned.aab "$KEY_ALIAS"
             mv release-output/NetPulse-Play-Unsigned.aab release-output/NetPulse-Play-Signed.aab
