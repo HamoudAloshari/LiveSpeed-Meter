@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:allowBackup="false"
-        android:label="LiveSpeed Meter"
+        android:label="LiveSpeed Meter"\n        android:icon="@drawable/ic_live_speed"\n        android:roundIcon="@drawable/ic_live_speed"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true">
