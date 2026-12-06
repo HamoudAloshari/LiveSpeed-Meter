@@ -1,4 +1,4 @@
-name: Build NetPulse Test APK
+name: Build LiveSpeed Meter APK and AAB
 on:
   push:
     branches: [ main ]
@@ -8,6 +8,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      YWR_KEYSTORE_BASE64: ${{ secrets.YWR_KEYSTORE_BASE64 }}
+      YWR_STORE_PASSWORD: ${{ secrets.YWR_STORE_PASSWORD }}
+      YWR_KEY_ALIAS: ${{ secrets.YWR_KEY_ALIAS }}
+      YWR_KEY_PASSWORD: ${{ secrets.YWR_KEY_PASSWORD }}
     steps:
       - name: Download source archive
         env:
@@ -21,6 +26,15 @@ jobs:
           cp -a source/*/. .
           rm -rf source source.zip
           test -f app/build.gradle.kts
+      - name: Prepare permanent release signing key
+        run: |
+          set -euo pipefail
+          test -n "$YWR_KEYSTORE_BASE64"
+          test -n "$YWR_STORE_PASSWORD"
+          test -n "$YWR_KEY_ALIAS"
+          test -n "$YWR_KEY_PASSWORD"
+          printf '%s' "$YWR_KEYSTORE_BASE64" | base64 --decode > release-key.jks
+          test -s release-key.jks
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -30,17 +44,22 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build optimized test APK only
+      - name: Build signed APK and Play Store AAB
         run: |
           set -euo pipefail
-          gradle --no-daemon assembleRelease
+          gradle --no-daemon assembleRelease bundleRelease
           mkdir -p release-output
-          cp app/build/outputs/apk/release/app-release.apk release-output/NetPulse-Test.apk
-          ls -lh release-output/NetPulse-Test.apk
-      - name: Upload test APK
+          cp app/build/outputs/apk/release/app-release.apk release-output/LiveSpeed-Meter-APK.apk
+          cp app/build/outputs/bundle/release/app-release.aab release-output/LiveSpeed-Meter-AAB.aab
+          rm -f release-key.jks
+          ls -lh release-output/*
+          cd release-output
+          zip -9 LiveSpeed-Meter-Release.zip LiveSpeed-Meter-APK.apk LiveSpeed-Meter-AAB.aab
+          ls -lh LiveSpeed-Meter-Release.zip
+      - name: Upload APK, AAB and ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: NetPulse-Test-APK
-          path: release-output/NetPulse-Test.apk
+          name: LiveSpeed-Meter-Release
+          path: release-output/*
           if-no-files-found: error
           retention-days: 30
