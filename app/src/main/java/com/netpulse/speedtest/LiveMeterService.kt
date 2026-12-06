@@ -63,6 +63,7 @@ class LiveMeterService:Service(){
    val net=when{wifi->"Wi-Fi ●    بيانات ○";cell->"Wi-Fi ○    بيانات ●";else->"لا يوجد اتصال نشط"}
    val title="↑ "+formatRate(up)+"    ↓ "+formatRate(down)
    getSystemService(NotificationManager::class.java).notify(41,buildNotification(title,net+"  •  اليوم "+formatBytes(todayWifi+todayCell)))
+   UsageWidgetProvider.refresh(this)
    sendBroadcast(Intent(ACTION_UPDATE).setPackage(packageName))
   }
  }
