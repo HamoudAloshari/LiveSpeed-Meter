@@ -10,14 +10,14 @@ android {
         applicationId = "com.netpulse.speedtest"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
-    buildTypes {
+    signingConfigs {\n        create("release") {\n            storeFile = rootProject.file("release-key.jks")\n            storePassword = System.getenv("YWR_STORE_PASSWORD")\n            keyAlias = System.getenv("YWR_KEY_ALIAS") ?: "yemenworldradio"\n            keyPassword = System.getenv("YWR_KEY_PASSWORD")\n        }\n    }\n    buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
