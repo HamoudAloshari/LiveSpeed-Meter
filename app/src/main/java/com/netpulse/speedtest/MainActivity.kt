@@ -37,7 +37,7 @@ private val Red=Color(0xFFD9364F)
 private val RedPale=Color(0xFFFFE9ED)
 private val Gray=Color(0xFF52657A)
 private val White=Color.White
-private val Border=Color(0xFFE1E8F0
+private val Border=Color(0xFFE1E8F0)
 
 class MainActivity:ComponentActivity(){
  private val permission=registerForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)startMonitor()}
