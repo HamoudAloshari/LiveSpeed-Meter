@@ -15,6 +15,7 @@ import android.os.IBinder
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.*
+import kotlin.coroutines.coroutineContext
 
 class LiveMeterService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -32,7 +33,7 @@ class LiveMeterService : Service() {
         var lastRx = TrafficStats.getTotalRxBytes()
         var lastTx = TrafficStats.getTotalTxBytes()
         var lastTime = SystemClock.elapsedRealtime()
-        while (isActive) {
+        while (coroutineContext.isActive) {
             delay(1000)
             val nowRx = TrafficStats.getTotalRxBytes()
             val nowTx = TrafficStats.getTotalTxBytes()
