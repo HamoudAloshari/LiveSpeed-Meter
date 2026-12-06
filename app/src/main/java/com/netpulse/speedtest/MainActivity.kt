@@ -113,6 +113,41 @@ class MainActivity:ComponentActivity(){
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Wi-Fi  "+formatBytes(wifiTotal),color=Blue,fontSize=12.sp,fontWeight=FontWeight.Bold);Text("بيانات الهاتف  "+formatBytes(cellTotal),color=Green,fontSize=12.sp,fontWeight=FontWeight.Bold)}
   }}
   item{CardBox{
+   Text("الاستهلاك خلال آخر 24 ساعة",color=Navy,fontSize=15.sp,fontWeight=FontWeight.Bold)
+   Spacer(Modifier.height(12.dp))
+   val now=Calendar.getInstance()
+   val hourly=(0..23).map{back->val c=(now.clone() as Calendar).apply{add(Calendar.HOUR_OF_DAY,-(23-back))};val key=SimpleDateFormat("yyyyMMdd_HH",Locale.US).format(c.time);p.getLong("hour_wifi_"+key,0L)+p.getLong("hour_cell_"+key,0L)}
+   val peak=(hourly.maxOrNull()?:0L).coerceAtLeast(1L)
+   Row(Modifier.fillMaxWidth().height(104.dp),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.Bottom){
+    hourly.forEachIndexed{index,value->Column(Modifier.weight(1f).fillMaxHeight(),verticalArrangement=Arrangement.Bottom,horizontalAlignment=Alignment.CenterHorizontally){
+     Box(Modifier.fillMaxWidth().weight((value.toFloat()/peak).coerceAtLeast(0.04f)).background(Blue,RoundedCornerShape(topStart=4.dp,topEnd=4.dp)))
+     Spacer(Modifier.height(3.dp))
+     if(index%4==0)Text(String.format(Locale.US,"%02d",((now.get(Calendar.HOUR_OF_DAY)-23+index+24*3)%24)),fontSize=8.sp,color=Gray) else Spacer(Modifier.height(10.dp))
+    }}
+   }
+   Spacer(Modifier.height(8.dp))
+   Text("تُسجل البيانات بالساعات منذ بدء المراقبة.",color=Gray,fontSize=10.sp)
+  }}
+  item{CardBox{
+   Text("توقع استهلاك الباقة",color=Navy,fontSize=15.sp,fontWeight=FontWeight.Bold)
+   val limitGb=(p.getString("limit_gb","5")?.toDoubleOrNull()?:5.0).coerceAtLeast(0.1)
+   val monthUsed=(wifiTotal+cellTotal).toDouble()/1073741824.0
+   val dayOfMonth=Calendar.getInstance().get(Calendar.DAY_OF_MONTH).coerceAtLeast(1)
+   val dailyAverage=monthUsed/dayOfMonth
+   val remaining=(limitGb-monthUsed).coerceAtLeast(0.0)
+   val daysLeft=if(dailyAverage>0.000001)remaining/dailyAverage else Double.POSITIVE_INFINITY
+   Spacer(Modifier.height(8.dp))
+   Text(String.format(Locale.getDefault(),"المستهلك: %.2f من %.1f GB",monthUsed,limitGb),color=Navy,fontSize=13.sp)
+   Text(if(daysLeft.isFinite())String.format(Locale.getDefault(),"المتبقي وفق المتوسط الحالي: %.1f يوم",daysLeft) else "لا توجد بيانات كافية لتقدير موعد النفاد",color=if(remaining<=0)Red else Green,fontSize=12.sp,fontWeight=FontWeight.Bold)
+   Text("تقدير تقريبي يعتمد على متوسط الاستهلاك منذ بداية الشهر، وليس ضماناً.",color=Gray,fontSize=10.sp)
+  }}
+  item{CardBox{
+   Text("سجل تغيّرات الاتصال",color=Navy,fontSize=15.sp,fontWeight=FontWeight.Bold)
+   val count=p.getInt("network_event_count",0)
+   if(count==0)Text("سيظهر السجل عند حدوث اتصال أو انقطاع جديد.",color=Gray,fontSize=11.sp)
+   else (0 until minOf(count,8)).forEach{idx->val pos=(count-1-idx)%100;Text(p.getString("network_event_"+pos,"")?:"",color=Gray,fontSize=11.sp,modifier=Modifier.padding(vertical=4.dp))}
+  }}
+  item{CardBox{
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
     Text("سجل الاستهلاك اليومي",color=Navy,fontSize=15.sp,fontWeight=FontWeight.Bold)
     Text("شهري",color=Blue,fontSize=11.sp,fontWeight=FontWeight.Bold)
