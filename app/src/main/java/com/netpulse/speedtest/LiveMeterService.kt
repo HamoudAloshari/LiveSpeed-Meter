@@ -36,7 +36,19 @@ class LiveMeterService:Service(){
    val key=SimpleDateFormat("yyyyMMdd",Locale.US).format(Date())
    val wifi=isTransport(NetworkCapabilities.TRANSPORT_WIFI);val cell=isTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
    val delta=((down+up)*seconds).toLong().coerceAtLeast(0L)
+   val calendar=java.util.Calendar.getInstance()
+   val hourKey=SimpleDateFormat("yyyyMMdd_HH",Locale.US).format(Date())
+   val networkName=when{wifi->"Wi-Fi";cell->"بيانات الهاتف";else->"غير متصل"}
+   val previousNetwork=prefs.getString("last_network_state","")
    val editor=prefs.edit()
+   if(previousNetwork!=networkName){
+    val stamp=SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.getDefault()).format(Date())
+    val count=prefs.getInt("network_event_count",0)
+    editor.putString("network_event_"+(count%100),stamp+"  •  "+networkName)
+     .putInt("network_event_count",count+1).putString("last_network_state",networkName)
+   }
+   if(wifi)editor.putLong("hour_wifi_"+hourKey,prefs.getLong("hour_wifi_"+hourKey,0L)+delta)
+   else if(cell)editor.putLong("hour_cell_"+hourKey,prefs.getLong("hour_cell_"+hourKey,0L)+delta)
    val wifiDay=prefs.getString("wifi_day",key)
    val cellDay=prefs.getString("cell_day",key)
    if(wifiDay!=key)editor.putLong("wifi_today",0).putString("wifi_day",key)
