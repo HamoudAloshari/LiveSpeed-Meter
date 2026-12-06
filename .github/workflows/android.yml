@@ -1,4 +1,4 @@
-name: Build NetPulse Android
+name: Build NetPulse Test APK
 on:
   push:
     branches: [ main ]
@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Download source archive (avoid Git SHA-256 checkout incompatibility)
+      - name: Download source archive
         env:
           GH_REPOSITORY: ${{ github.repository }}
         run: |
@@ -30,33 +30,17 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK and release AAB
+      - name: Build optimized test APK only
         run: |
           set -euo pipefail
-          gradle --no-daemon assembleDebug bundleRelease
+          gradle --no-daemon assembleRelease
           mkdir -p release-output
-          cp app/build/outputs/apk/debug/app-debug.apk release-output/NetPulse-Test.apk
-          cp app/build/outputs/bundle/release/app-release.aab release-output/NetPulse-Play-Unsigned.aab
-      - name: Sign AAB when upload-key secrets are configured
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${STORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
-            echo "$KEYSTORE_B64" | base64 --decode > upload-key.jks
-            jarsigner -keystore upload-key.jks -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" release-output/NetPulse-Play-Unsigned.aab "$KEY_ALIAS"
-            mv release-output/NetPulse-Play-Unsigned.aab release-output/NetPulse-Play-Signed.aab
-            rm -f upload-key.jks
-          else
-            echo "Signing secrets not configured; AAB remains unsigned."
-          fi
-      - name: Upload APK and AAB artifacts
+          cp app/build/outputs/apk/release/app-release.apk release-output/NetPulse-Test.apk
+          ls -lh release-output/NetPulse-Test.apk
+      - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: NetPulse-Android-Build
-          path: release-output/*
+          name: NetPulse-Test-APK
+          path: release-output/NetPulse-Test.apk
           if-no-files-found: error
           retention-days: 30
