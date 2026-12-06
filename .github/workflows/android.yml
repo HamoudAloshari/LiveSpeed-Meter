@@ -32,17 +32,20 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk release-output/NetPulse-Test.apk
           cp app/build/outputs/bundle/release/app-release.aab release-output/NetPulse-Play-Unsigned.aab
       - name: Sign AAB when upload-key secrets are configured
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_B64" | base64 --decode > upload-key.jks
-          jarsigner -keystore upload-key.jks -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" release-output/NetPulse-Play-Unsigned.aab "$KEY_ALIAS"
-          mv release-output/NetPulse-Play-Unsigned.aab release-output/NetPulse-Play-Signed.aab
-          rm -f upload-key.jks
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > upload-key.jks
+            jarsigner -keystore upload-key.jks -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" release-output/NetPulse-Play-Unsigned.aab "$KEY_ALIAS"
+            mv release-output/NetPulse-Play-Unsigned.aab release-output/NetPulse-Play-Signed.aab
+            rm -f upload-key.jks
+          else
+            echo "Signing secrets not configured; AAB remains unsigned."
+          fi
       - name: Upload APK and AAB artifacts
         uses: actions/upload-artifact@v4
         with:
