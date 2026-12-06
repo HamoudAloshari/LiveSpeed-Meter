@@ -108,17 +108,17 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable private fun About(activity:ComponentActivity){
- val context=activity
+ var dialog by remember{mutableStateOf("")}
  LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp)){
-  item{Panel{Text("LiveSpeed Meter",color=Ink,fontSize=23.sp,fontWeight=FontWeight.ExtraBold);Text("Your Internet. Every Second.",color=Blue);Text("عداد مجاني لسرعة الإنترنت ومتابعة استهلاك البيانات.",color=Muted,fontSize=12.sp)}}
-  item{AboutAction("مشاركة التطبيق"){val i=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"جرّب LiveSpeed Meter لمراقبة سرعة الإنترنت.");context.startActivity(Intent.createChooser(i,"مشاركة التطبيق"))}}
-  item{AboutAction("تقييم التطبيق"){runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+context.packageName)))}.onFailure{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/apps/details?id="+context.packageName)))}}}
-  item{AboutAction("التواصل مع المطور"){context.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:developer@example.com").buildUpon().appendQueryParameter("subject","LiveSpeed Meter").build()))}}
-  item{AboutAction("سياسة الخصوصية"){}}
-  item{AboutAction("عن التطبيق"){}}
-  item{Text("الخصوصية: تُحفظ الإحصاءات محلياً على جهازك. لا يجمع التطبيق سجل المواقع التي تزورها.",color=Muted,fontSize=11.sp)}
-  item{Text("يلزم إدخال بريد المطور ورابط سياسة الخصوصية الرسميين قبل النشر.",color=Red,fontSize=10.sp)}
+  item{Panel{Text("LiveSpeed Meter",color=Ink,fontSize=23.sp,fontWeight=FontWeight.ExtraBold);Text("Your Internet. Every Second.",color=Blue);Text("عداد مجاني لمراقبة سرعة الإنترنت واستهلاك البيانات.",color=Muted,fontSize=12.sp)}}
+  item{AboutAction("مشاركة التطبيق"){val i=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"جرّب LiveSpeed Meter لمراقبة سرعة الإنترنت واستهلاك البيانات.");activity.startActivity(Intent.createChooser(i,"مشاركة التطبيق"))}}
+  item{AboutAction("تقييم التطبيق"){runCatching{activity.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+activity.packageName)))}.onFailure{activity.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/apps/details?id="+activity.packageName)))}}}
+  item{AboutAction("التواصل مع المطور"){activity.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/HamoudAloshari/LiveSpeed-Meter")))}}
+  item{AboutAction("سياسة الخصوصية"){dialog="privacy"}}
+  item{AboutAction("عن التطبيق"){dialog="about"}}
+  item{Text("لا يجمع التطبيق سجل المواقع التي تزورها. تتم معالجة إحصاءات السرعة والاستهلاك محلياً على جهازك.",color=Muted,fontSize=11.sp)}
  }
+ if(dialog.isNotEmpty()) AlertDialog(onDismissRequest={dialog=""},title={Text(if(dialog=="privacy")"سياسة الخصوصية" else "عن LiveSpeed Meter",color=Ink)},text={Text(if(dialog=="privacy")"يستخدم التطبيق إحصاءات حركة الشبكة في Android لعرض سرعة التنزيل والرفع وتقدير استهلاك Wi-Fi وبيانات الهاتف. تُحفظ الأرقام في مساحة التطبيق المحلية ولا تُرسل إلى خادم. لا يقرأ التطبيق محتوى التصفح أو كلمات المرور أو سجل المواقع. حذف التطبيق يمسح بياناته المحلية. قد تختلف التقديرات عن أرقام مزود الخدمة." else "LiveSpeed Meter أداة مجانية لمراقبة سرعة الإنترنت لحظياً، وعرض استهلاك Wi-Fi وبيانات الهاتف حسب اليوم والشهر، مع تنبيهات حد الاستخدام وإشعار دائم اختياري أثناء تشغيل المراقبة.",color=Muted)},confirmButton={TextButton(onClick={dialog=""}){Text("إغلاق")}})
 }
 @Composable private fun AboutAction(label:String,action:()->Unit){Surface(color=White,shape=RoundedCornerShape(14.dp),shadowElevation=1.dp,modifier=Modifier.fillMaxWidth()){TextButton(onClick=action,modifier=Modifier.fillMaxWidth().padding(7.dp)){Text(label,color=Ink,modifier=Modifier.weight(1f));Text("›",color=Blue,fontSize=20.sp)}}}
 private fun speed(v:Float,p:android.content.SharedPreferences):String{ return when(p.getString("speed_unit","auto")){"KB"->String.format(Locale.US,"%.1f KB/s",v/1024);"MB"->String.format(Locale.US,"%.2f MB/s",v/1048576);else->when{v>=1048576->String.format(Locale.US,"%.2f MB/s",v/1048576);v>=1024->String.format(Locale.US,"%.1f KB/s",v/1024);else->String.format(Locale.US,"%.0f B/s",v)}}}
