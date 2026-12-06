@@ -1,7 +1,5 @@
 name: Build LiveSpeed Meter APK and AAB
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,26 +24,18 @@ jobs:
           cp -a source/*/. .
           rm -rf source source.zip
           test -f app/build.gradle.kts
-      - name: Use existing permanent key or create first permanent key
+      - name: Load the permanent release signing key
         run: |
           set -euo pipefail
+          test -n "$YWR_KEYSTORE_BASE64"
+          test -n "$YWR_STORE_PASSWORD"
+          test -n "$YWR_KEY_ALIAS"
+          test -n "$YWR_KEY_PASSWORD"
           mkdir -p signing-backup
-          if [ -n "$YWR_KEYSTORE_BASE64" ] && [ -n "$YWR_STORE_PASSWORD" ] && [ -n "$YWR_KEY_ALIAS" ] && [ -n "$YWR_KEY_PASSWORD" ]; then
-            printf '%s' "$YWR_KEYSTORE_BASE64" | base64 --decode > release-key.jks
-            cp release-key.jks signing-backup/release-key.jks
-            printf '%s\n' "YWR_KEY_ALIAS=$YWR_KEY_ALIAS" "YWR_STORE_PASSWORD=$YWR_STORE_PASSWORD" "YWR_KEY_PASSWORD=$YWR_KEY_PASSWORD" > signing-backup/signing-info.txt
-            printf '%s' "$YWR_KEYSTORE_BASE64" > signing-backup/keystore-base64.txt
-          else
-            SIGN_PASS="$(openssl rand -hex 24)"
-            echo "::add-mask::$SIGN_PASS"
-            echo "YWR_STORE_PASSWORD=$SIGN_PASS" >> "$GITHUB_ENV"
-            echo "YWR_KEY_PASSWORD=$SIGN_PASS" >> "$GITHUB_ENV"
-            echo "YWR_KEY_ALIAS=livespeedmeter" >> "$GITHUB_ENV"
-            keytool -genkeypair -v -keystore release-key.jks -storepass "$SIGN_PASS" -keypass "$SIGN_PASS" -alias livespeedmeter -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=LiveSpeed Meter, OU=Android, O=LiveSpeed Meter, L=Sanaa, ST=Sanaa, C=YE"
-            cp release-key.jks signing-backup/release-key.jks
-            base64 -w0 release-key.jks > signing-backup/keystore-base64.txt
-            printf '%s\n' "YWR_KEY_ALIAS=livespeedmeter" "YWR_STORE_PASSWORD=$SIGN_PASS" "YWR_KEY_PASSWORD=$SIGN_PASS" > signing-backup/signing-info.txt
-          fi
+          printf '%s' "$YWR_KEYSTORE_BASE64" | base64 --decode > release-key.jks
+          cp release-key.jks signing-backup/release-key.jks
+          printf '%s\n' "YWR_KEY_ALIAS=$YWR_KEY_ALIAS" "YWR_STORE_PASSWORD=$YWR_STORE_PASSWORD" "YWR_KEY_PASSWORD=$YWR_KEY_PASSWORD" > signing-backup/signing-info.txt
+          printf '%s' "$YWR_KEYSTORE_BASE64" > signing-backup/keystore-base64.txt
           test -s release-key.jks
       - name: Set up Java 17
         uses: actions/setup-java@v4
