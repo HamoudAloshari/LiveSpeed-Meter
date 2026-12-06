@@ -1,0 +1,1 @@
+# NetPulse release shrinking rules
