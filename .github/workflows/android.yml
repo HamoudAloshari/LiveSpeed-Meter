@@ -36,7 +36,7 @@ jobs:
             printf '%s\n' "YWR_KEY_ALIAS=$YWR_KEY_ALIAS" "YWR_STORE_PASSWORD=$YWR_STORE_PASSWORD" "YWR_KEY_PASSWORD=$YWR_KEY_PASSWORD" > signing-backup/signing-info.txt
             printf '%s' "$YWR_KEYSTORE_BASE64" > signing-backup/keystore-base64.txt
           else
-            SIGN_PASS="$(openssl rand -hex 24)"
+            SIGN_PASS="$(openssl rand -hex 24)"\n            echo "::add-mask::$SIGN_PASS"
             echo "YWR_STORE_PASSWORD=$SIGN_PASS" >> "$GITHUB_ENV"
             echo "YWR_KEY_PASSWORD=$SIGN_PASS" >> "$GITHUB_ENV"
             echo "YWR_KEY_ALIAS=livespeedmeter" >> "$GITHUB_ENV"
