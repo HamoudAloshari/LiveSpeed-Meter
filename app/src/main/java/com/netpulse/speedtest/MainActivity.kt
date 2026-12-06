@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -305,7 +306,7 @@ private fun loadAppTraffic(context:Context):List<AppTraffic>{
  }
 }
 
-private fun formatSpeed(v:Float,p:android.content.SharedPreferences):String{
+fun formatSpeed(v:Float,p:android.content.SharedPreferences):String{
  val unit=p.getString("speed_unit","auto")
  return when(unit){"KB"->String.format(Locale.US,"%.1f KB/s",v/1024);"MB"->String.format(Locale.US,"%.2f MB/s",v/1048576);else->when{v>=1048576->String.format(Locale.US,"%.2f MB/s",v/1048576);v>=1024->String.format(Locale.US,"%.1f KB/s",v/1024);else->String.format(Locale.US,"%.0f B/s",v)}}
 }
