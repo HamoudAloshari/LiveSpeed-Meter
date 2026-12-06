@@ -10,10 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.NetworkCheck
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -68,7 +64,7 @@ fun NetPulseApp() {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Surface(shape = RoundedCornerShape(14.dp), color = Cyan.copy(alpha = .14f)) {
-                            Icon(Icons.Default.NetworkCheck, null, tint = Cyan, modifier = Modifier.padding(12.dp).size(28.dp))
+                            Text("◉", color = Cyan, fontSize = 27.sp, modifier = Modifier.padding(12.dp))
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
@@ -88,7 +84,7 @@ fun NetPulseApp() {
                             drawArc(Brush.sweepGradient(listOf(Cyan, Mint, Cyan)), 135f, if (running) 210f else 270f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 15.dp.toPx(), cap = StrokeCap.Round))
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.Speed, null, tint = Cyan, modifier = Modifier.size(27.dp))
+                            Text("⌁", color = Cyan, fontSize = 27.sp)
                             Text(if (running) "..." else String.format(Locale.US, "%.1f", download), fontSize = 43.sp, fontWeight = FontWeight.Bold, color = Color.White)
                             Text("Mbps DOWNLOAD", fontSize = 10.sp, color = Muted, letterSpacing = 1.5.sp)
                         }
@@ -136,7 +132,7 @@ fun NetPulseApp() {
                     }
                     Spacer(Modifier.height(24.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.History, null, tint = Cyan)
+                        Text("↻", color = Cyan, fontSize = 21.sp)
                         Spacer(Modifier.width(8.dp))
                         Text("سجل الاختبارات", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
