@@ -1,5 +1,8 @@
 name: Build development APK
 on:
+  push:
+    branches:
+      - feature/global-speed-limiter
   workflow_dispatch:
 permissions:
   contents: read
