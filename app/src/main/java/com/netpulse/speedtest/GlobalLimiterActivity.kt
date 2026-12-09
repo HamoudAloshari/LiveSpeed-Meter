@@ -16,9 +16,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+
+private val LimiterCairo = FontFamily(Font(R.font.cairo_variable, FontWeight.Normal), Font(R.font.cairo_variable, FontWeight.Bold), Font(R.font.cairo_variable, FontWeight.ExtraBold))
 
 class GlobalLimiterActivity : ComponentActivity() {
     private val vpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -64,29 +69,30 @@ class GlobalLimiterActivity : ComponentActivity() {
                 }
             }
             val navy = Color(0xFF102A43)
-            MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1457A6), onSurface = navy)) {
+            MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1457A6), onSurface = navy), typography = Typography(defaultFontFamily = LimiterCairo)) {
+                CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = LimiterCairo, textAlign = TextAlign.Center, color = Color(0xFF111827), fontSize = 10.sp)) {
                 Column(
-                    Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Text("محدد سرعة الإنترنت", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = navy)
+                    Text("محدد سرعة الإنترنت", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = navy)
                     Text(
                         "حد أقصى مستقل للرفع والتنزيل على الشبكة النشطة.",
-                        fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFF34495E)
+                        fontSize = 11.sp, fontWeight = FontWeight.Medium, color = Color(0xFF34495E)
                     )
                     Card(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("السرعة القصوى لكل اتجاه", fontWeight = FontWeight.Bold, color = navy, fontSize = 14.sp)
+                        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("السرعة القصوى لكل اتجاه", fontWeight = FontWeight.Bold, color = navy, fontSize = 12.sp)
                             Box {
                                 OutlinedButton(
                                     onClick = { expanded = true },
                                     modifier = Modifier.fillMaxWidth(),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                                 ) {
                                     Text(choices.firstOrNull { it.first == rate }?.second ?: "100 KB/s",
                                         fontWeight = FontWeight.Bold, color = navy)
@@ -105,7 +111,7 @@ class GlobalLimiterActivity : ComponentActivity() {
                                                     startService(i)
                                                 }
                                             },
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 1.dp)
                                         )
                                     }
                                 }
@@ -143,7 +149,7 @@ class GlobalLimiterActivity : ComponentActivity() {
                     Spacer(Modifier.weight(1f))
                     OutlinedButton(
                         onClick = { finish() }, modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(vertical = 9.dp)
+                        contentPadding = PaddingValues(vertical = 5.dp)
                     ) { Text("رجوع", fontWeight = FontWeight.Bold) }
                 }
             }
