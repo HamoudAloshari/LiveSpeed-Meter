@@ -22,11 +22,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -46,6 +50,7 @@ private val Red=Color(0xFFD9364F)
 private val RedPale=Color(0xFFFFE9ED)
 private val Gray=Color(0xFF34495E)
 private val White=Color.White
+private val CairoFamily=FontFamily(Font(R.font.cairo_variable, FontWeight.Normal), Font(R.font.cairo_variable, FontWeight.Bold), Font(R.font.cairo_variable, FontWeight.ExtraBold))
 private val Border=Color(0xFFE1E8F0)
 
 class MainActivity:ComponentActivity(){
@@ -70,10 +75,11 @@ class MainActivity:ComponentActivity(){
    var offset by remember{mutableIntStateOf(0)}
    var refresh by remember{mutableIntStateOf(0)}
    LaunchedEffect(Unit){while(true){down=p.getFloat("down",0f);up=p.getFloat("up",0f);wifi=p.getBoolean("wifi",false);cell=p.getBoolean("cell",false);running=p.getBoolean("service_started",false);refresh++;delay(1000)}}
-   MaterialTheme(colorScheme=lightColorScheme(primary=Blue,background=Bg,surface=White)){
+   MaterialTheme(colorScheme=lightColorScheme(primary=Blue,background=Bg,surface=White), typography=Typography(defaultFontFamily=CairoFamily)){
+    CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily=CairoFamily, textAlign=TextAlign.Center, color=Navy, fontSize=9.sp)){
     Column(Modifier.fillMaxSize().background(Bg)){
-     Row(Modifier.fillMaxWidth().background(White).padding(horizontal=18.dp, vertical=16.dp),verticalAlignment=Alignment.CenterVertically){
-      Column(Modifier.weight(1f)){Text("LiveSpeed Meter",fontSize=22.sp,fontWeight=FontWeight.ExtraBold,color=Navy);Text("Your Internet. Every Second.",fontSize=11.sp,color=Gray)}
+     Row(Modifier.fillMaxWidth().background(White).padding(horizontal=12.dp, vertical=9.dp),verticalAlignment=Alignment.CenterVertically){
+      Column(Modifier.weight(1f)){Text("LiveSpeed Meter",fontSize=19.sp,fontWeight=FontWeight.ExtraBold,color=Navy);Text("Your Internet. Every Second.",fontSize=11.sp,color=Gray)}
       Box{TextButton(onClick={menu=true}){Text("⋮",fontSize=30.sp,fontWeight=FontWeight.Bold,color=Navy)};DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
        DropdownMenuItem(text={Text(if(running)"إيقاف المراقبة" else "بدء المراقبة",color=if(running)Red else Green,fontWeight=FontWeight.Bold)},onClick={menu=false;if(running)stopMonitor() else startMonitor();running=!running})
        DropdownMenuItem(text={Text("الرئيسية")},onClick={menu=false;navigate("الرئيسية")})
@@ -84,8 +90,8 @@ class MainActivity:ComponentActivity(){
        DropdownMenuItem(text={Text("عن التطبيق")},onClick={menu=false;navigate("عن التطبيق")})
       }}
      }
-     Row(Modifier.fillMaxWidth().background(if(running)GreenPale else RedPale).padding(horizontal=18.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically){
-      Text(if(running)"●" else "●",color=if(running)Green else Red,fontSize=13.sp)
+     Row(Modifier.fillMaxWidth().background(if(running)GreenPale else RedPale).padding(horizontal=12.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically){
+      Text(if(running)"●" else "●",color=if(running)Green else Red,fontSize=11.sp)
       Spacer(Modifier.width(8.dp));Text(if(running)"المراقبة تعمل الآن" else "المراقبة متوقفة",color=if(running)Green else Red,fontWeight=FontWeight.Bold,fontSize=12.sp)
       Spacer(Modifier.weight(1f));Text(if(wifi)"Wi-Fi متصل" else if(cell)"بيانات الهاتف" else "لا يوجد اتصال",color=Navy,fontSize=11.sp)
      }
@@ -97,36 +103,37 @@ class MainActivity:ComponentActivity(){
       else->AboutPage(this@MainActivity)
      }
     }
+    }
    }
   }
  }
 }
 
 @Composable private fun CardBox(content:@Composable ColumnScope.()->Unit){
- Surface(color=White,shape=RoundedCornerShape(18.dp),shadowElevation=2.dp,modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),content=content)}
+ Surface(color=White,shape=RoundedCornerShape(12.dp),shadowElevation=2.dp,modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp),content=content)}
 }
 @Composable private fun Home(p:android.content.SharedPreferences,down:Float,up:Float,wifi:Boolean,cell:Boolean,offset:Int,onOffset:(Int)->Unit){
  val cal=Calendar.getInstance().apply{add(Calendar.MONTH,offset)}
  val year=cal.get(Calendar.YEAR);val month=cal.get(Calendar.MONTH);val days=cal.getActualMaximum(Calendar.DAY_OF_MONTH)
  val entries=(1..days).map{d->val k=String.format(Locale.US,"%04d%02d%02d",year,month+1,d);Triple(d,p.getLong("wifi_"+k,0),p.getLong("cell_"+k,0))}
  val wifiTotal=entries.sumOf{it.second};val cellTotal=entries.sumOf{it.third}
- LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
-  item{Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
+ LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(8.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
+  item{Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
    SpeedCard("↓  سرعة التنزيل",formatSpeed(down,p),Red,RedPale,Modifier.weight(1f))
    SpeedCard("↑  سرعة الرفع",formatSpeed(up,p),Green,GreenPale,Modifier.weight(1f))
   }}
   item{CardBox{
    Text("حالة الاتصال",color=Gray,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-   Spacer(Modifier.height(12.dp))
+   Spacer(Modifier.height(5.dp))
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
     NetworkStatus("Wi-Fi",wifi,Blue);NetworkStatus("بيانات الهاتف",cell,Green)
    }
   }}
   item{CardBox{
-   Text("ملخص الاستهلاك الشهري",color=Navy,fontSize=15.sp,fontWeight=FontWeight.Bold)
+   Text("ملخص الاستهلاك الشهري",color=Navy,fontSize=13.sp,fontWeight=FontWeight.Bold)
    Spacer(Modifier.height(10.dp))
    Text(formatBytes(wifiTotal+cellTotal),color=Navy,fontSize=29.sp,fontWeight=FontWeight.ExtraBold)
-   Spacer(Modifier.height(8.dp))
+   Spacer(Modifier.height(4.dp))
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Wi-Fi  "+formatBytes(wifiTotal),color=Blue,fontSize=12.sp,fontWeight=FontWeight.Bold);Text("بيانات الهاتف  "+formatBytes(cellTotal),color=Green,fontSize=12.sp,fontWeight=FontWeight.Bold)}
   }}
   item{CardBox{
@@ -162,7 +169,7 @@ class MainActivity:ComponentActivity(){
    Text("سجل تغيّرات الاتصال",color=Navy,fontSize=15.sp,fontWeight=FontWeight.Bold)
    val count=p.getInt("network_event_count",0)
    if(count==0)Text("سيظهر السجل عند حدوث اتصال أو انقطاع جديد.",color=Gray,fontSize=11.sp)
-   else (0 until minOf(count,8)).forEach{idx->val pos=(count-1-idx)%100;Text(p.getString("network_event_"+pos,"")?:"",color=Gray,fontSize=11.sp,modifier=Modifier.padding(vertical=4.dp))}
+   else (0 until minOf(count,8)).forEach{idx->val pos=(count-1-idx)%100;Text(p.getString("network_event_"+pos,"")?:"",color=Gray,fontSize=11.sp,modifier=Modifier.padding(vertical=1.dp))}
   }}
   item{CardBox{
    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
@@ -190,8 +197,8 @@ class MainActivity:ComponentActivity(){
  Surface(color=White,shape=RoundedCornerShape(18.dp),shadowElevation=2.dp,modifier=modifier.height(138.dp)){
   Column(Modifier.fillMaxSize().padding(14.dp),verticalArrangement=Arrangement.Center){
    Text(title,color=color,fontWeight=FontWeight.Bold,fontSize=12.sp)
-   Spacer(Modifier.height(13.dp));Text(value,color=Navy,fontSize=20.sp,fontWeight=FontWeight.ExtraBold)
-   Spacer(Modifier.height(7.dp));Box(Modifier.background(pale,RoundedCornerShape(6.dp)).padding(horizontal=8.dp,vertical=4.dp)){Text("مباشر",color=color,fontSize=10.sp,fontWeight=FontWeight.Bold)}
+   Spacer(Modifier.height(5.dp));Text(value,color=Navy,fontSize=20.sp,fontWeight=FontWeight.ExtraBold)
+   Spacer(Modifier.height(3.dp));Box(Modifier.background(pale,RoundedCornerShape(6.dp)).padding(horizontal=8.dp,vertical=4.dp)){Text("مباشر",color=color,fontSize=10.sp,fontWeight=FontWeight.Bold)}
   }
  }
 }
@@ -204,8 +211,8 @@ class MainActivity:ComponentActivity(){
  var unit by remember{mutableStateOf(p.getString("speed_unit","auto")?:"auto")}
  var speedAlert by remember{mutableStateOf(p.getBoolean("speed_alert",false))}
  var speedLimit by remember{mutableStateOf(p.getString("speed_limit","10")?:"10")}
- LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
-  item{Text("الإعدادات",color=Navy,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}
+ LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(9.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+  item{Text("الإعدادات",color=Navy,fontSize=18.sp,fontWeight=FontWeight.ExtraBold)}
   item{CardBox{Text("حد الاستهلاك الشهري",color=Navy,fontWeight=FontWeight.Bold);Row(verticalAlignment=Alignment.CenterVertically){Switch(alerts,{alerts=it;p.edit().putBoolean("alerts",it).apply()});Text("تفعيل تنبيه الحد الشهري",color=Gray,fontSize=12.sp)};OutlinedTextField(limit,{limit=it.filter{c->c.isDigit()||c=='.'};p.edit().putString("limit_gb",limit).apply()},label={Text("الحد بالجيجابايت")},singleLine=true,modifier=Modifier.fillMaxWidth())}}
   item{CardBox{Text("تنبيه سرعة التنزيل",color=Navy,fontWeight=FontWeight.Bold);Row(verticalAlignment=Alignment.CenterVertically){Switch(speedAlert,{speedAlert=it;p.edit().putBoolean("speed_alert",it).apply()});Text("تفعيل التنبيه",color=Gray,fontSize=12.sp)};OutlinedTextField(speedLimit,{speedLimit=it.filter{c->c.isDigit()||c=='.'};p.edit().putString("speed_limit",speedLimit).apply()},label={Text("الحد MB/s")},singleLine=true,modifier=Modifier.fillMaxWidth())}}
   item{CardBox{Text("وحدة السرعة",color=Navy,fontWeight=FontWeight.Bold);listOf("auto" to "تلقائي","KB" to "KB/s","MB" to "MB/s").forEach{(v,label)->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(unit==v,{unit=v;p.edit().putString("speed_unit",v).apply()});Text(label,color=Gray)}}}}
@@ -286,7 +293,7 @@ private fun loadAppTraffic(context:Context):List<AppTraffic>{
  var rows by remember{mutableStateOf(emptyList<AppTraffic>())}
  var loading by remember{mutableStateOf(false)}
  LaunchedEffect(allowed){if(allowed){loading=true;rows=withContext(kotlinx.coroutines.Dispatchers.IO){loadAppTraffic(activity)};loading=false}}
- LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+ LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
   item{Text("استهلاك التطبيقات",color=Navy,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}
   if(!allowed)item{CardBox{
    Text("يلزم تفعيل صلاحية الوصول إلى بيانات الاستخدام",color=Navy,fontWeight=FontWeight.Bold)
@@ -298,7 +305,7 @@ private fun loadAppTraffic(context:Context):List<AppTraffic>{
    if(loading)item{CircularProgressIndicator()}
    if(rows.isEmpty()&&!loading)item{Text("لا توجد بيانات متاحة لهذه الفترة.",color=Gray)}
    items(rows.size){i->val row=rows[i];CardBox{
-    Text(row.label,color=Navy,fontWeight=FontWeight.Bold,fontSize=14.sp)
+    Text(row.label,color=Navy,fontWeight=FontWeight.Bold,fontSize=12.sp)
     Spacer(Modifier.height(5.dp))
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
      Text("تنزيل: "+formatBytes(row.rx),color=Blue,fontSize=12.sp)
