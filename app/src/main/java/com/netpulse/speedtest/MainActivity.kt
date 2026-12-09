@@ -222,6 +222,7 @@ class MainActivity:ComponentActivity(){
  var upLimit by remember{mutableStateOf(p.getInt(SpeedLimitVpnService.KEY_UP,512).toString())}
  var vpnRunning by remember{mutableStateOf(p.getBoolean("vpn_running",false))}
  var vpnError by remember{mutableStateOf(p.getString("vpn_error",null))}
+ LaunchedEffect(Unit){while(true){vpnRunning=p.getBoolean("vpn_running",false);vpnError=p.getString("vpn_error",null);delay(500)}}
  LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
   item{Text("الإعدادات",color=Navy,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}
   item{CardBox{Text("محدد السرعة الحقيقي (VPN محلي)",color=Navy,fontWeight=FontWeight.Bold,fontSize=16.sp)
