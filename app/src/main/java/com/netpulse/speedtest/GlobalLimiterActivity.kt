@@ -69,7 +69,7 @@ class GlobalLimiterActivity : ComponentActivity() {
                 }
             }
             val navy = Color(0xFF102A43)
-            MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1457A6), onSurface = navy), typography = Typography(defaultFontFamily = LimiterCairo)) {
+            MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1457A6), onSurface = navy), typography = Typography()) {
                 CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = LimiterCairo, textAlign = TextAlign.Center, color = Color(0xFF111827), fontSize = 12.sp)) {
                 Column(
                     Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 7.dp),
@@ -154,5 +154,6 @@ class GlobalLimiterActivity : ComponentActivity() {
                 }
             }
         }
+    }
     }
 }
