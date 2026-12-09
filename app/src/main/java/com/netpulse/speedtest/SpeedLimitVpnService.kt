@@ -91,7 +91,14 @@ class SpeedLimitVpnService : VpnService() {
                     if (!ok) {
                         Log.e(TAG, "Hev tun2socks failed to start")
                         stopTunnel()
-                    } else nativeStarted.set(true)
+                    } else {
+                        nativeStarted.set(true)
+                        if (started.get()) {
+                            getSharedPreferences("live_meter", MODE_PRIVATE).edit().putBoolean("vpn_running", true).remove("vpn_error").apply()
+                        } else if (nativeStarted.getAndSet(false)) {
+                            TProxyService.TProxyStopService()
+                        }
+                    }
                 } catch (t: Throwable) {
                     Log.e(TAG, "Unable to start native tun2socks engine", t)
                     getSharedPreferences("live_meter", MODE_PRIVATE).edit()
@@ -100,8 +107,6 @@ class SpeedLimitVpnService : VpnService() {
                 }
             }, "LiveSpeed-Hev-Tun2Socks").apply { isDaemon = true; start() }
 
-            getSharedPreferences("live_meter", MODE_PRIVATE).edit()
-                .putBoolean("vpn_running", true).remove("vpn_error").apply()
         } catch (t: Throwable) {
             Log.e(TAG, "VPN startup failed", t)
             getSharedPreferences("live_meter", MODE_PRIVATE).edit()
