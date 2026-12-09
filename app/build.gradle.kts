@@ -5,7 +5,7 @@ plugins {
 }
 android {
     namespace = "com.netpulse.speedtest"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.netpulse.speedtest"
         minSdk = 23
