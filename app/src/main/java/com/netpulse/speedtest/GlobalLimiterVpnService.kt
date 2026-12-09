@@ -198,6 +198,7 @@ class GlobalLimiterVpnService : VpnService() {
     }
 
     private fun stopTunnel() {
+        prefs.edit().putBoolean(KEY_ENABLED, false).apply()
         runCatching { tunnel?.stop() }
         tunnel = null
         runCatching { tun?.close() }
