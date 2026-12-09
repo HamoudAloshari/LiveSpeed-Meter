@@ -65,6 +65,7 @@ GOFLAGS=-mod=mod gomobile bind \
   -target="$TARGET" \
   -androidapi 29 \
   -javapkg=dev.netvalve \
+  -ldflags="-s -w" \
   -o "$OUT_AAR" \
   .
 
