@@ -48,7 +48,7 @@ private val Green=Color(0xFF07865B)
 private val GreenPale=Color(0xFFE5F7EF)
 private val Red=Color(0xFFD9364F)
 private val RedPale=Color(0xFFFFE9ED)
-private val Gray=Color(0xFF34495E)
+private val Gray=Color(0xFF202B38)
 private val White=Color.White
 private val CairoFamily=FontFamily(Font(R.font.cairo_variable, FontWeight.Normal), Font(R.font.cairo_variable, FontWeight.Bold), Font(R.font.cairo_variable, FontWeight.ExtraBold))
 private val Border=Color(0xFFE1E8F0)
@@ -76,7 +76,7 @@ class MainActivity:ComponentActivity(){
    var refresh by remember{mutableIntStateOf(0)}
    LaunchedEffect(Unit){while(true){down=p.getFloat("down",0f);up=p.getFloat("up",0f);wifi=p.getBoolean("wifi",false);cell=p.getBoolean("cell",false);running=p.getBoolean("service_started",false);refresh++;delay(1000)}}
    MaterialTheme(colorScheme=lightColorScheme(primary=Blue,background=Bg,surface=White), typography=Typography(defaultFontFamily=CairoFamily)){
-    CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily=CairoFamily, textAlign=TextAlign.Center, color=Navy, fontSize=9.sp)){
+    CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily=CairoFamily, textAlign=TextAlign.Center, color=Navy, fontSize=12.sp)){
     Column(Modifier.fillMaxSize().background(Bg)){
      Row(Modifier.fillMaxWidth().background(White).padding(horizontal=12.dp, vertical=9.dp),verticalAlignment=Alignment.CenterVertically){
       Column(Modifier.weight(1f)){Text("LiveSpeed Meter",fontSize=19.sp,fontWeight=FontWeight.ExtraBold,color=Navy);Text("Your Internet. Every Second.",fontSize=11.sp,color=Gray)}
