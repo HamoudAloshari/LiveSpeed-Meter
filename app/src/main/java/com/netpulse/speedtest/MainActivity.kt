@@ -35,17 +35,17 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val Bg=Color(0xFFF3F6FB)
-private val Navy=Color(0xFF102A43)
-private val Blue=Color(0xFF1769E8)
-private val BluePale=Color(0xFFE8F1FF)
-private val Green=Color(0xFF07865B)
-private val GreenPale=Color(0xFFE5F7EF)
-private val Red=Color(0xFFD9364F)
-private val RedPale=Color(0xFFFFE9ED)
-private val Gray=Color(0xFF52657A)
+private val Bg=Color(0xFFEAF0F6)
+private val Navy=Color(0xFF0B2239)
+private val Blue=Color(0xFF0759C7)
+private val BluePale=Color(0xFFDCEBFA)
+private val Green=Color(0xFF007A50)
+private val GreenPale=Color(0xFFD8F1E5)
+private val Red=Color(0xFFC62845)
+private val RedPale=Color(0xFFF9DDE3)
+private val Gray=Color(0xFF34495E)
 private val White=Color.White
-private val Border=Color(0xFFE1E8F0)
+private val Border=Color(0xFFC9D5E2)
 
 class MainActivity:ComponentActivity(){
  private val permission=registerForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)startMonitor()}
