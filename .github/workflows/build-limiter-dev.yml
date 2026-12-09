@@ -4,6 +4,9 @@ on:
     branches:
       - feature/global-speed-limiter
   workflow_dispatch:
+concurrency:
+  group: global-limiter-build
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
