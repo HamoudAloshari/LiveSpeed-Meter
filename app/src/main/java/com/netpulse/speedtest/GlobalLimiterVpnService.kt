@@ -92,6 +92,7 @@ class GlobalLimiterVpnService : VpnService() {
                 .establish()
         } catch (t: Throwable) {
             android.util.Log.e(TAG, "Could not establish VPN interface", t)
+            prefs.edit().putString(KEY_STATUS, "فشل إنشاء واجهة VPN: ${t.message}").apply()
             prefs.edit().putBoolean(KEY_ENABLED, false).apply()
             stopForegroundCompat()
             stopSelf()
@@ -99,7 +100,7 @@ class GlobalLimiterVpnService : VpnService() {
         }
 
         if (descriptor == null) {
-            prefs.edit().putBoolean(KEY_ENABLED, false).apply()
+            prefs.edit().putBoolean(KEY_ENABLED, false).putString(KEY_STATUS, "رفض Android إنشاء اتصال VPN").apply()
             stopForegroundCompat()
             stopSelf()
             return
@@ -113,10 +114,13 @@ class GlobalLimiterVpnService : VpnService() {
                 "RELAY",
                 RelayHandler()
             )
+            prefs.edit().putBoolean(KEY_ENABLED, true).putString(KEY_STATUS, "متصل — الحد مطبق على الرفع والتنزيل").apply()
+            android.util.Log.i(TAG, "VPN relay started; rate=${prefs.getLong(KEY_RATE, DEFAULT_RATE)} B/s")
         } catch (t: Throwable) {
             runCatching { descriptor.close() }
             tun = null
-            prefs.edit().putBoolean(KEY_ENABLED, false).apply()
+            android.util.Log.e(TAG, "gVisor bridge startup failed", t)
+            prefs.edit().putBoolean(KEY_ENABLED, false).putString(KEY_STATUS, "فشل تشغيل محرك gVisor: ${t.message}").apply()
             stopForegroundCompat()
             stopSelf()
         }
@@ -161,7 +165,8 @@ class GlobalLimiterVpnService : VpnService() {
                             runCatching { conn.close() }
                         }
                     }
-                } catch (_: Throwable) {
+                } catch (t: Throwable) {
+                    android.util.Log.w(TAG, "TCP relay flow failed: ${t.message}", t)
                     // A failed flow is closed without affecting other connections.
                 } finally {
                     runCatching { socket.close() }
@@ -200,7 +205,8 @@ class GlobalLimiterVpnService : VpnService() {
                             }
                         }
                     }
-                } catch (_: Throwable) {
+                } catch (t: Throwable) {
+                    android.util.Log.w(TAG, "UDP relay flow failed: ${t.message}", t)
                     // Close only this UDP association.
                 } finally {
                     runCatching { socket.close() }
@@ -215,7 +221,7 @@ class GlobalLimiterVpnService : VpnService() {
     }
 
     private fun stopTunnel() {
-        prefs.edit().putBoolean(KEY_ENABLED, false).apply()
+        prefs.edit().putBoolean(KEY_ENABLED, false).putString(KEY_STATUS, "متوقف").apply()
         runCatching { tunnel?.stop() }
         tunnel = null
         runCatching { tun?.close() }
@@ -229,6 +235,8 @@ class GlobalLimiterVpnService : VpnService() {
     }
 
     override fun onRevoke() {
+        android.util.Log.w(TAG, "VPN revoked by Android or another VPN took over")
+        prefs.edit().putBoolean(KEY_ENABLED, false).putString(KEY_STATUS, "أوقف Android اتصال VPN أو استبدله VPN آخر").apply()
         stopTunnel()
         stopSelf()
         super.onRevoke()
@@ -248,6 +256,7 @@ class GlobalLimiterVpnService : VpnService() {
         const val ACTION_UPDATE = "com.netpulse.speedtest.limiter.UPDATE"
         const val KEY_ENABLED = "global_limiter_enabled"
         const val KEY_RATE = "global_limiter_rate"
+        const val KEY_STATUS = "global_limiter_status"
         private const val CHANNEL = "global_limiter_channel"
         private const val NOTIFICATION_ID = 52
         private const val TAG = "LiveSpeedLimiter"
