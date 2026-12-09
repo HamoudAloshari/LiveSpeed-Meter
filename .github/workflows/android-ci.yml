@@ -12,10 +12,8 @@ jobs:
     steps:
       - name: Configure Git SHA-256 object format
         run: git config --global init.defaultObjectFormat sha256
-      - name: Checkout
+      - name: Checkout pull request revision
         uses: actions/checkout@v4
-        with:
-          ref: main
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
