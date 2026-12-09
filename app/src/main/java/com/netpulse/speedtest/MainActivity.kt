@@ -44,7 +44,7 @@ private val Green=Color(0xFF07865B)
 private val GreenPale=Color(0xFFE5F7EF)
 private val Red=Color(0xFFD9364F)
 private val RedPale=Color(0xFFFFE9ED)
-private val Gray=Color(0xFF52657A)
+private val Gray=Color(0xFF34495E)
 private val White=Color.White
 private val Border=Color(0xFFE1E8F0)
 
@@ -103,14 +103,14 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable private fun CardBox(content:@Composable ColumnScope.()->Unit){
- Surface(color=White,shape=RoundedCornerShape(18.dp),shadowElevation=2.dp,modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),content=content)}
+ Surface(color=White,shape=RoundedCornerShape(18.dp),shadowElevation=2.dp,modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),content=content)}
 }
 @Composable private fun Home(p:android.content.SharedPreferences,down:Float,up:Float,wifi:Boolean,cell:Boolean,offset:Int,onOffset:(Int)->Unit){
  val cal=Calendar.getInstance().apply{add(Calendar.MONTH,offset)}
  val year=cal.get(Calendar.YEAR);val month=cal.get(Calendar.MONTH);val days=cal.getActualMaximum(Calendar.DAY_OF_MONTH)
  val entries=(1..days).map{d->val k=String.format(Locale.US,"%04d%02d%02d",year,month+1,d);Triple(d,p.getLong("wifi_"+k,0),p.getLong("cell_"+k,0))}
  val wifiTotal=entries.sumOf{it.second};val cellTotal=entries.sumOf{it.third}
- LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
+ LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
   item{Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
    SpeedCard("↓  سرعة التنزيل",formatSpeed(down,p),Red,RedPale,Modifier.weight(1f))
    SpeedCard("↑  سرعة الرفع",formatSpeed(up,p),Green,GreenPale,Modifier.weight(1f))
@@ -204,7 +204,7 @@ class MainActivity:ComponentActivity(){
  var unit by remember{mutableStateOf(p.getString("speed_unit","auto")?:"auto")}
  var speedAlert by remember{mutableStateOf(p.getBoolean("speed_alert",false))}
  var speedLimit by remember{mutableStateOf(p.getString("speed_limit","10")?:"10")}
- LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+ LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
   item{Text("الإعدادات",color=Navy,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}
   item{CardBox{Text("حد الاستهلاك الشهري",color=Navy,fontWeight=FontWeight.Bold);Row(verticalAlignment=Alignment.CenterVertically){Switch(alerts,{alerts=it;p.edit().putBoolean("alerts",it).apply()});Text("تفعيل تنبيه الحد الشهري",color=Gray,fontSize=12.sp)};OutlinedTextField(limit,{limit=it.filter{c->c.isDigit()||c=='.'};p.edit().putString("limit_gb",limit).apply()},label={Text("الحد بالجيجابايت")},singleLine=true,modifier=Modifier.fillMaxWidth())}}
   item{CardBox{Text("تنبيه سرعة التنزيل",color=Navy,fontWeight=FontWeight.Bold);Row(verticalAlignment=Alignment.CenterVertically){Switch(speedAlert,{speedAlert=it;p.edit().putBoolean("speed_alert",it).apply()});Text("تفعيل التنبيه",color=Gray,fontSize=12.sp)};OutlinedTextField(speedLimit,{speedLimit=it.filter{c->c.isDigit()||c=='.'};p.edit().putString("speed_limit",speedLimit).apply()},label={Text("الحد MB/s")},singleLine=true,modifier=Modifier.fillMaxWidth())}}
