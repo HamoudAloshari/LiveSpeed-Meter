@@ -76,6 +76,7 @@ class MainActivity:ComponentActivity(){
        DropdownMenuItem(text={Text("استهلاك التطبيقات")},onClick={menu=false;page="التطبيقات"})
        DropdownMenuItem(text={Text("اختبار السرعة")},onClick={menu=false;page="اختبار السرعة"})
        DropdownMenuItem(text={Text("الإعدادات")},onClick={menu=false;page="الإعدادات"})
+       DropdownMenuItem(text={Text("محدد سرعة الإنترنت")},onClick={menu=false;startActivity(Intent(this@MainActivity,GlobalLimiterActivity::class.java))})
        DropdownMenuItem(text={Text("عن التطبيق")},onClick={menu=false;page="عن التطبيق"})
       }}
      }
