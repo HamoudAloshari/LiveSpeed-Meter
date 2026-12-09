@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -56,7 +57,10 @@ class MainActivity:ComponentActivity(){
   if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)permission.launch(Manifest.permission.POST_NOTIFICATIONS) else startMonitor()
   setContent {
    val p=getSharedPreferences("live_meter",MODE_PRIVATE)
-   var page by remember{mutableStateOf("الرئيسية")}
+   val pageStack = remember { mutableStateListOf("الرئيسية") }
+   val page = pageStack.last()
+   val navigate: (String) -> Unit = { destination -> if (pageStack.lastOrNull() != destination) pageStack.add(destination) }
+   BackHandler(enabled = pageStack.size > 1) { pageStack.removeAt(pageStack.lastIndex) }
    var running by remember{mutableStateOf(p.getBoolean("service_started",false))}
    var down by remember{mutableFloatStateOf(0f)}
    var up by remember{mutableFloatStateOf(0f)}
@@ -72,12 +76,12 @@ class MainActivity:ComponentActivity(){
       Column(Modifier.weight(1f)){Text("LiveSpeed Meter",fontSize=22.sp,fontWeight=FontWeight.ExtraBold,color=Navy);Text("Your Internet. Every Second.",fontSize=11.sp,color=Gray)}
       Box{TextButton(onClick={menu=true}){Text("⋮",fontSize=30.sp,fontWeight=FontWeight.Bold,color=Navy)};DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
        DropdownMenuItem(text={Text(if(running)"إيقاف المراقبة" else "بدء المراقبة",color=if(running)Red else Green,fontWeight=FontWeight.Bold)},onClick={menu=false;if(running)stopMonitor() else startMonitor();running=!running})
-       DropdownMenuItem(text={Text("الرئيسية")},onClick={menu=false;page="الرئيسية"})
-       DropdownMenuItem(text={Text("استهلاك التطبيقات")},onClick={menu=false;page="التطبيقات"})
-       DropdownMenuItem(text={Text("اختبار السرعة")},onClick={menu=false;page="اختبار السرعة"})
-       DropdownMenuItem(text={Text("الإعدادات")},onClick={menu=false;page="الإعدادات"})
+       DropdownMenuItem(text={Text("الرئيسية")},onClick={menu=false;navigate("الرئيسية")})
+       DropdownMenuItem(text={Text("استهلاك التطبيقات")},onClick={menu=false;navigate("التطبيقات")})
+       DropdownMenuItem(text={Text("اختبار السرعة")},onClick={menu=false;navigate("اختبار السرعة")})
+       DropdownMenuItem(text={Text("الإعدادات")},onClick={menu=false;navigate("الإعدادات")})
        DropdownMenuItem(text={Text("محدد سرعة الإنترنت")},onClick={menu=false;startActivity(Intent(this@MainActivity,GlobalLimiterActivity::class.java))})
-       DropdownMenuItem(text={Text("عن التطبيق")},onClick={menu=false;page="عن التطبيق"})
+       DropdownMenuItem(text={Text("عن التطبيق")},onClick={menu=false;navigate("عن التطبيق")})
       }}
      }
      Row(Modifier.fillMaxWidth().background(if(running)GreenPale else RedPale).padding(horizontal=18.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically){
