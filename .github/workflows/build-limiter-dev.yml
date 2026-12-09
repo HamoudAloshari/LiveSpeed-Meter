@@ -10,10 +10,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout selected branch
-        uses: actions/checkout@v4
-        with:
-          ref: feature/global-speed-limiter
+      - name: Download source archive (SHA-256 Git repository compatible)
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE"
+          curl --fail --location --retry 3 \
+            "https://github.com/HamoudAloshari/LiveSpeed-Meter/archive/refs/heads/feature/global-speed-limiter.tar.gz" \
+            | tar -xz --strip-components=1 -C "$GITHUB_WORKSPACE"
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
