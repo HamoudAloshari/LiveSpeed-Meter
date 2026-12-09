@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
 import android.net.VpnService
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
@@ -81,7 +83,7 @@ class GlobalLimiterVpnService : VpnService() {
         val descriptor = try {
             Builder()
                 .setSession("LiveSpeed Meter • محدد سرعة الإنترنت")
-                .setMtu(1500)
+                .setMtu(1280)
                 .addAddress("10.111.0.2", 32)
                 .addRoute("0.0.0.0", 0)
                 .addAddress("fd00:6e76:6376::2", 128)
@@ -106,6 +108,16 @@ class GlobalLimiterVpnService : VpnService() {
             return
         }
         tun = descriptor
+        // Pin the VPN to the currently active internet transport so protected relay sockets
+        // do not depend on Android guessing the underlying network during Wi-Fi/mobile changes.
+        runCatching {
+            val cm = getSystemService(ConnectivityManager::class.java)
+            val networks = cm.allNetworks.filter { network ->
+                cm.getNetworkCapabilities(network)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+            }
+            setUnderlyingNetworks(networks.toTypedArray())
+            android.util.Log.i(TAG, "Underlying networks configured: ${networks.size}")
+        }.onFailure { android.util.Log.w(TAG, "Could not set underlying networks", it) }
         updateRates()
         try {
             tunnel = Bridge.newTunnel(
