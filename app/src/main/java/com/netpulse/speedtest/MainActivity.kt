@@ -49,6 +49,21 @@ private val Border=Color(0xFFC9D5E2)
 
 class MainActivity:ComponentActivity(){
  private val permission=registerForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)startMonitor()}
+ private val vpnPermission=registerForActivityResult(ActivityResultContracts.StartActivityForResult()){result->
+  if(result.resultCode==RESULT_OK)startSpeedLimiterService()
+ }
+ private fun startSpeedLimiter(){
+  val prepare=android.net.VpnService.prepare(this)
+  if(prepare!=null)vpnPermission.launch(prepare) else startSpeedLimiterService()
+ }
+ private fun startSpeedLimiterService(){
+  val intent=Intent(this,SpeedLimitVpnService::class.java).setAction(SpeedLimitVpnService.ACTION_START)
+  if(Build.VERSION.SDK_INT>=26)startForegroundService(intent) else startService(intent)
+ }
+ private fun stopSpeedLimiter(){
+  val intent=Intent(this,SpeedLimitVpnService::class.java).setAction(SpeedLimitVpnService.ACTION_STOP)
+  if(Build.VERSION.SDK_INT>=26)startForegroundService(intent) else startService(intent)
+ }
  private fun startMonitor(){val i=Intent(this,LiveMeterService::class.java);if(Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i)}
  private fun stopMonitor(){stopService(Intent(this,LiveMeterService::class.java))}
  override fun onCreate(savedInstanceState:Bundle?){
@@ -86,7 +101,7 @@ class MainActivity:ComponentActivity(){
      }
      when(page){
       "الرئيسية"->Home(p,down,up,wifi,cell,offset){offset=it}
-      "الإعدادات"->SettingsPage(p){refresh++}
+      "الإعدادات"->SettingsPage(p,{refresh++},{startSpeedLimiter()},{stopSpeedLimiter()})
       "التطبيقات"->AppUsagePage(this@MainActivity)
       "اختبار السرعة"->SpeedTestPage()
       else->AboutPage(this@MainActivity)
@@ -193,14 +208,39 @@ class MainActivity:ComponentActivity(){
 @Composable private fun NetworkStatus(name:String,active:Boolean,color:Color){
  Row(verticalAlignment=Alignment.CenterVertically){Text("●",color=if(active)color else Color(0xFFB7C1CD),fontSize=15.sp);Spacer(Modifier.width(7.dp));Text(name,color=if(active)color else Gray,fontWeight=FontWeight.Bold,fontSize=12.sp)}
 }
-@Composable private fun SettingsPage(p:android.content.SharedPreferences,onRefresh:()->Unit){
+@Composable private fun SettingsPage(
+ p:android.content.SharedPreferences,
+ onRefresh:()->Unit,
+ onStartLimiter:()->Unit,
+ onStopLimiter:()->Unit
+){
  var limit by remember{mutableStateOf(p.getString("limit_gb","5")?:"5")}
  var alerts by remember{mutableStateOf(p.getBoolean("alerts",true))}
  var unit by remember{mutableStateOf(p.getString("speed_unit","auto")?:"auto")}
  var speedAlert by remember{mutableStateOf(p.getBoolean("speed_alert",false))}
  var speedLimit by remember{mutableStateOf(p.getString("speed_limit","10")?:"10")}
+ var downLimit by remember{mutableStateOf(p.getInt(SpeedLimitVpnService.KEY_DOWN,2048).toString())}
+ var upLimit by remember{mutableStateOf(p.getInt(SpeedLimitVpnService.KEY_UP,512).toString())}
+ var vpnRunning by remember{mutableStateOf(p.getBoolean("vpn_running",false))}
+ var vpnError by remember{mutableStateOf(p.getString("vpn_error",null))}
  LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
   item{Text("الإعدادات",color=Navy,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)}
+  item{CardBox{Text("محدد السرعة الحقيقي (VPN محلي)",color=Navy,fontWeight=FontWeight.Bold,fontSize=16.sp)
+   Text("يمرر اتصالات TCP وUDP عبر نفق محلي داخل الجهاز، ثم يطبق حد السرعة على حركة البيانات. لا يستخدم خادم VPN خارجياً.",color=Gray,fontSize=12.sp)
+   Spacer(Modifier.height(8.dp))
+   OutlinedTextField(downLimit,{downLimit=it.filter{c->c.isDigit()};p.edit().putInt(SpeedLimitVpnService.KEY_DOWN,downLimit.toIntOrNull()?:0).apply()},label={Text("حد التنزيل KB/s (0 = بلا حد)")},singleLine=true,modifier=Modifier.fillMaxWidth())
+   OutlinedTextField(upLimit,{upLimit=it.filter{c->c.isDigit()};p.edit().putInt(SpeedLimitVpnService.KEY_UP,upLimit.toIntOrNull()?:0).apply()},label={Text("حد الرفع KB/s (0 = بلا حد)")},singleLine=true,modifier=Modifier.fillMaxWidth())
+   Spacer(Modifier.height(8.dp))
+   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+    Text(if(vpnRunning)"المحدد يعمل" else "المحدد متوقف",color=if(vpnRunning)Green else Red,fontWeight=FontWeight.Bold)
+    Text(if(vpnRunning)"VPN محلي نشط" else "غير متصل",color=Gray,fontSize=11.sp)
+   }
+   if(vpnError!=null)Text("خطأ: $vpnError",color=Red,fontSize=11.sp)
+   Spacer(Modifier.height(8.dp))
+   Button(onClick={vpnRunning=false;vpnError=null;onStartLimiter()},enabled=!vpnRunning,modifier=Modifier.fillMaxWidth()){Text("تشغيل محدد السرعة")}
+   OutlinedButton(onClick={vpnRunning=false;onStopLimiter()},enabled=vpnRunning,modifier=Modifier.fillMaxWidth()){Text("إيقاف المحدد")}
+   Text("سيطلب Android موافقتك على اتصال VPN. يمكنك إيقافه من هنا أو من إعدادات النظام.",color=Gray,fontSize=10.sp)
+  }}
   item{CardBox{Text("حد الاستهلاك الشهري",color=Navy,fontWeight=FontWeight.Bold);Row(verticalAlignment=Alignment.CenterVertically){Switch(alerts,{alerts=it;p.edit().putBoolean("alerts",it).apply()});Text("تفعيل تنبيه الحد الشهري",color=Gray,fontSize=12.sp)};OutlinedTextField(limit,{limit=it.filter{c->c.isDigit()||c=='.'};p.edit().putString("limit_gb",limit).apply()},label={Text("الحد بالجيجابايت")},singleLine=true,modifier=Modifier.fillMaxWidth())}}
   item{CardBox{Text("تنبيه سرعة التنزيل",color=Navy,fontWeight=FontWeight.Bold);Row(verticalAlignment=Alignment.CenterVertically){Switch(speedAlert,{speedAlert=it;p.edit().putBoolean("speed_alert",it).apply()});Text("تفعيل التنبيه",color=Gray,fontSize=12.sp)};OutlinedTextField(speedLimit,{speedLimit=it.filter{c->c.isDigit()||c=='.'};p.edit().putString("speed_limit",speedLimit).apply()},label={Text("الحد MB/s")},singleLine=true,modifier=Modifier.fillMaxWidth())}}
   item{CardBox{Text("وحدة السرعة",color=Navy,fontWeight=FontWeight.Bold);listOf("auto" to "تلقائي","KB" to "KB/s","MB" to "MB/s").forEach{(v,label)->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(unit==v,{unit=v;p.edit().putString("speed_unit",v).apply()});Text(label,color=Gray)}}}}
