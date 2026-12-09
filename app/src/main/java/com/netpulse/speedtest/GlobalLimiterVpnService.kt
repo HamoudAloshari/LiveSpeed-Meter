@@ -28,6 +28,7 @@ class GlobalLimiterVpnService : VpnService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var tunnel: dev.netvalve.bridge.Tunnel? = null
     @Volatile private var tun: ParcelFileDescriptor? = null
+    @Volatile private var starting = false
     private val prefs by lazy { getSharedPreferences("live_meter", MODE_PRIVATE) }
     private val upload = BandwidthLimiter(DEFAULT_RATE)
     private val download = BandwidthLimiter(DEFAULT_RATE)
@@ -48,7 +49,12 @@ class GlobalLimiterVpnService : VpnService() {
             ACTION_UPDATE -> { updateRates(); return START_STICKY }
             else -> {
                 startForegroundCompat()
-                if (tunnel == null) scope.launch { establishTunnel() }
+                if (tunnel == null && !starting) {
+                    starting = true
+                    scope.launch {
+                        try { establishTunnel() } finally { starting = false }
+                    }
+                }
             }
         }
         return START_STICKY
@@ -72,19 +78,29 @@ class GlobalLimiterVpnService : VpnService() {
 
     private suspend fun establishTunnel() {
         if (tunnel != null) return
-        val descriptor = Builder()
-            .setSession("LiveSpeed Meter • محدد سرعة الإنترنت")
-            .setMtu(1500)
-            .addAddress("10.111.0.2", 32)
-            .addRoute("0.0.0.0", 0)
-            .addAddress("fd00:6e76:6376::2", 128)
-            .addRoute("::", 0)
-            .addDnsServer("1.1.1.1")
-            .addDnsServer("2606:4700:4700::1111")
-            .setBlocking(true)
-            .establish()
+        val descriptor = try {
+            Builder()
+                .setSession("LiveSpeed Meter • محدد سرعة الإنترنت")
+                .setMtu(1500)
+                .addAddress("10.111.0.2", 32)
+                .addRoute("0.0.0.0", 0)
+                .addAddress("fd00:6e76:6376::2", 128)
+                .addRoute("::", 0)
+                .addDnsServer("1.1.1.1")
+                .addDnsServer("2606:4700:4700::1111")
+                .setBlocking(true)
+                .establish()
+        } catch (t: Throwable) {
+            android.util.Log.e(TAG, "Could not establish VPN interface", t)
+            prefs.edit().putBoolean(KEY_ENABLED, false).apply()
+            stopForegroundCompat()
+            stopSelf()
+            return
+        }
 
         if (descriptor == null) {
+            prefs.edit().putBoolean(KEY_ENABLED, false).apply()
+            stopForegroundCompat()
             stopSelf()
             return
         }
@@ -100,6 +116,7 @@ class GlobalLimiterVpnService : VpnService() {
         } catch (t: Throwable) {
             runCatching { descriptor.close() }
             tun = null
+            prefs.edit().putBoolean(KEY_ENABLED, false).apply()
             stopForegroundCompat()
             stopSelf()
         }
