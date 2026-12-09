@@ -111,9 +111,13 @@ internal class LocalSocks5RateLimitProxy(
             out.write(byteArrayOf(5, 0, 0, 1))
             out.write(addr.copyOf(4))
             out.writeShort(relay.localPort); out.flush()
+            workers.execute {
+                try { while (input.read() != -1) { } } catch (_: Exception) {
+                } finally { relay.close() }
+            }
             val buffer = ByteArray(65507)
             val packet = DatagramPacket(buffer, buffer.size)
-            while (running.get() && !tcp.isClosed && !tcp.isInputShutdown) {
+            while (running.get() && !tcp.isClosed && !relay.isClosed) {
                 relay.soTimeout = 1000
                 try {
                     relay.receive(packet)
@@ -138,8 +142,8 @@ internal class LocalSocks5RateLimitProxy(
                     try {
                         if (!vpn.protect(remote)) continue
                         remote.soTimeout = 5000
-                        remote.send(DatagramPacket(data, offset, payloadSize, InetSocketAddress(host, destPort)))
                         upLimiter.acquire(payloadSize)
+                        remote.send(DatagramPacket(data, offset, payloadSize, InetSocketAddress(host, destPort)))
                         val responseData = ByteArray(65507)
                         val response = DatagramPacket(responseData, responseData.size)
                         remote.receive(response)
