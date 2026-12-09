@@ -16,6 +16,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
 import java.util.concurrent.Executors
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 
@@ -32,6 +33,8 @@ internal class LocalSocks5RateLimitProxy(
 ) : Closeable {
     private val running = AtomicBoolean(false)
     private val workers = Executors.newCachedThreadPool()
+    private val activeSockets = ConcurrentHashMap.newKeySet<Socket>()
+    private val activeDatagrams = ConcurrentHashMap.newKeySet<DatagramSocket>()
     private var server: ServerSocket? = null
     private val downLimiter = TokenBucket(downloadBytesPerSecond)
     private val upLimiter = TokenBucket(uploadBytesPerSecond)
@@ -46,7 +49,10 @@ internal class LocalSocks5RateLimitProxy(
             while (running.get()) {
                 try {
                     val client = server?.accept() ?: break
-                    workers.execute { handleClient(client) }
+                    activeSockets.add(client)
+                    workers.execute {
+                        try { handleClient(client) } finally { activeSockets.remove(client) }
+                    }
                 } catch (e: SocketException) {
                     if (running.get()) Log.e(TAG, "SOCKS accept failed", e)
                 } catch (e: Exception) {
@@ -86,6 +92,7 @@ internal class LocalSocks5RateLimitProxy(
 
     private fun handleConnect(local: Socket, out: DataOutputStream, host: String, targetPort: Int) {
         val remote = Socket()
+        activeSockets.add(remote)
         try {
             if (!vpn.protect(remote)) throw SocketException("Could not protect upstream socket")
             remote.tcpNoDelay = true
@@ -98,12 +105,14 @@ internal class LocalSocks5RateLimitProxy(
             try { reply(out, 5) } catch (_: Exception) {}
             Log.d(TAG, "SOCKS connect failed: ${e.message}")
         } finally {
+            activeSockets.remove(remote)
             try { remote.close() } catch (_: Exception) {}
         }
     }
 
     private fun handleUdpAssociate(tcp: Socket, input: DataInputStream, out: DataOutputStream) {
         val relay = DatagramSocket(null)
+        activeDatagrams.add(relay)
         try {
             if (!vpn.protect(relay)) throw SocketException("Could not protect UDP relay")
             relay.bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0))
@@ -120,6 +129,7 @@ internal class LocalSocks5RateLimitProxy(
             while (running.get() && !tcp.isClosed && !relay.isClosed) {
                 relay.soTimeout = 1000
                 try {
+                    packet.length = buffer.size
                     relay.receive(packet)
                     if (packet.length < 10) continue
                     val data = packet.data
@@ -139,6 +149,7 @@ internal class LocalSocks5RateLimitProxy(
                     val payloadSize = packet.length - offset
                     if (payloadSize <= 0) continue
                     val remote = DatagramSocket(null)
+                    activeDatagrams.add(remote)
                     try {
                         if (!vpn.protect(remote)) continue
                         remote.soTimeout = 5000
@@ -160,13 +171,13 @@ internal class LocalSocks5RateLimitProxy(
                         val clientPort = packet.port
                         relay.send(DatagramPacket(header, header.size, clientAddress, clientPort))
                     } catch (_: Exception) {
-                    } finally { remote.close() }
+                    } finally { activeDatagrams.remove(remote); remote.close() }
                 } catch (_: java.net.SocketTimeoutException) {
                 }
             }
         } catch (e: Exception) {
             Log.d(TAG, "UDP association closed: ${e.message}")
-        } finally { relay.close() }
+        } finally { activeDatagrams.remove(relay); relay.close() }
     }
 
     private fun copyLimited(from: Socket, to: Socket, limiter: TokenBucket) {
@@ -203,6 +214,8 @@ internal class LocalSocks5RateLimitProxy(
     override fun close() {
         if (!running.getAndSet(false)) return
         try { server?.close() } catch (_: Exception) {}
+        activeSockets.forEach { try { it.close() } catch (_: Exception) {} }
+        activeDatagrams.forEach { try { it.close() } catch (_: Exception) {} }
         workers.shutdownNow()
     }
 
