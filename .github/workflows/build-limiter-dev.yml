@@ -39,7 +39,7 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
           GOTOOLCHAIN: auto
-        run: bash netstack/build-aar.sh arm64
+        run: cd netstack && bash build-aar.sh arm64
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
