@@ -21,6 +21,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Set up Go for the gVisor bridge
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.0'
+          cache-dependency-path: netstack/go.sum
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android NDK
+        run: sdkmanager --install "ndk;27.2.12479018"
+      - name: Build real gVisor netstack AAR
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+          GOTOOLCHAIN: auto
+        run: bash netstack/build-aar.sh arm64
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
