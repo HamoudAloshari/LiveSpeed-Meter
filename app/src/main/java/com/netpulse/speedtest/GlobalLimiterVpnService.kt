@@ -80,6 +80,17 @@ class GlobalLimiterVpnService : VpnService() {
 
     private suspend fun establishTunnel() {
         if (tunnel != null) return
+        val connectivity = getSystemService(ConnectivityManager::class.java)
+        // Capture Wi-Fi/mobile BEFORE establishing our VPN; after establish(), activeNetwork may be this VPN.
+        val underlying = connectivity.activeNetwork
+        val underlyingCaps = underlying?.let { connectivity.getNetworkCapabilities(it) }
+        if (underlyingCaps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) {
+            prefs.edit().putBoolean(KEY_ENABLED, false)
+                .putString(KEY_STATUS, "أوقف VPN الآخر أولاً ثم شغّل محدد السرعة").apply()
+            stopForegroundCompat()
+            stopSelf()
+            return
+        }
         val descriptor = try {
             Builder()
                 .setSession("LiveSpeed Meter • محدد سرعة الإنترنت")
@@ -108,16 +119,12 @@ class GlobalLimiterVpnService : VpnService() {
             return
         }
         tun = descriptor
-        // Pin the VPN to the currently active internet transport so protected relay sockets
-        // do not depend on Android guessing the underlying network during Wi-Fi/mobile changes.
+        // Use only the network captured before this VPN was created. This prevents routing relay sockets back into itself.
         runCatching {
-            val cm = getSystemService(ConnectivityManager::class.java)
-            val networks = cm.allNetworks.filter { network ->
-                cm.getNetworkCapabilities(network)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-            }
-            setUnderlyingNetworks(networks.toTypedArray())
-            android.util.Log.i(TAG, "Underlying networks configured: ${networks.size}")
-        }.onFailure { android.util.Log.w(TAG, "Could not set underlying networks", it) }
+            val networks = if (underlying != null && underlyingCaps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) arrayOf(underlying) else emptyArray()
+            setUnderlyingNetworks(networks)
+            android.util.Log.i(TAG, "Underlying network pinned: ${networks.size}")
+        }.onFailure { android.util.Log.w(TAG, "Could not set underlying network", it) }
         updateRates()
         try {
             tunnel = Bridge.newTunnel(
