@@ -61,8 +61,7 @@ class MainActivity:ComponentActivity(){
   if(Build.VERSION.SDK_INT>=26)startForegroundService(intent) else startService(intent)
  }
  private fun stopSpeedLimiter(){
-  val intent=Intent(this,SpeedLimitVpnService::class.java).setAction(SpeedLimitVpnService.ACTION_STOP)
-  if(Build.VERSION.SDK_INT>=26)startForegroundService(intent) else startService(intent)
+  stopService(Intent(this,SpeedLimitVpnService::class.java))
  }
  private fun startMonitor(){val i=Intent(this,LiveMeterService::class.java);if(Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i)}
  private fun stopMonitor(){stopService(Intent(this,LiveMeterService::class.java))}
