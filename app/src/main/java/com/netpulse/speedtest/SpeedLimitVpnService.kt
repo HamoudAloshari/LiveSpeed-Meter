@@ -52,7 +52,7 @@ class SpeedLimitVpnService : VpnService() {
             val prefs = getSharedPreferences("live_meter", MODE_PRIVATE)
             val downKbps = prefs.getInt(KEY_DOWN, 0).coerceAtLeast(0)
             val upKbps = prefs.getInt(KEY_UP, 0).coerceAtLeast(0)
-            proxy = LocalSocks5RateLimitProxy(this, 10808, downKbps * 1024L / 8L, upKbps * 1024L / 8L).also { it.start() }
+            proxy = LocalSocks5RateLimitProxy(this, 10808, downKbps * 1024L, upKbps * 1024L).also { it.start() }
 
             val builder = Builder()
                 .setSession("LiveSpeed Meter • محدد السرعة المحلي")
@@ -90,6 +90,9 @@ class SpeedLimitVpnService : VpnService() {
                     val ok = TProxyService.TProxyStartService(configFile.absolutePath, fd)
                     if (!ok) {
                         Log.e(TAG, "Hev tun2socks failed to start")
+                        getSharedPreferences("live_meter", MODE_PRIVATE).edit()
+                            .putBoolean("vpn_running", false)
+                            .putString("vpn_error", "تعذر بدء محرك تمرير TCP/UDP").apply()
                         stopTunnel()
                     } else {
                         nativeStarted.set(true)
