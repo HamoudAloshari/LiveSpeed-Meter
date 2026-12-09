@@ -236,14 +236,22 @@ class GlobalLimiterVpnService : VpnService() {
 
     override fun onRevoke() {
         android.util.Log.w(TAG, "VPN revoked by Android or another VPN took over")
-        prefs.edit().putBoolean(KEY_ENABLED, false).putString(KEY_STATUS, "أوقف Android اتصال VPN أو استبدله VPN آخر").apply()
-        stopTunnel()
+        runCatching { tunnel?.stop() }
+        tunnel = null
+        runCatching { tun?.close() }
+        tun = null
+        prefs.edit().putBoolean(KEY_ENABLED, false)
+            .putString(KEY_STATUS, "أوقف Android اتصال VPN أو استبدله VPN آخر").apply()
+        stopForegroundCompat()
         stopSelf()
         super.onRevoke()
     }
 
     override fun onDestroy() {
-        stopTunnel()
+        if (tunnel != null || tun != null) {
+            stopTunnel()
+            prefs.edit().putString(KEY_STATUS, "توقف اتصال VPN").apply()
+        }
         scope.cancel()
         super.onDestroy()
     }
