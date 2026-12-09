@@ -75,7 +75,7 @@ class MainActivity:ComponentActivity(){
    var offset by remember{mutableIntStateOf(0)}
    var refresh by remember{mutableIntStateOf(0)}
    LaunchedEffect(Unit){while(true){down=p.getFloat("down",0f);up=p.getFloat("up",0f);wifi=p.getBoolean("wifi",false);cell=p.getBoolean("cell",false);running=p.getBoolean("service_started",false);refresh++;delay(1000)}}
-   MaterialTheme(colorScheme=lightColorScheme(primary=Blue,background=Bg,surface=White), typography=Typography(defaultFontFamily=CairoFamily)){
+   MaterialTheme(colorScheme=lightColorScheme(primary=Blue,background=Bg,surface=White), typography=Typography()){
     CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily=CairoFamily, textAlign=TextAlign.Center, color=Navy, fontSize=12.sp)){
     Column(Modifier.fillMaxSize().background(Bg)){
      Row(Modifier.fillMaxWidth().background(White).padding(horizontal=12.dp, vertical=9.dp),verticalAlignment=Alignment.CenterVertically){
