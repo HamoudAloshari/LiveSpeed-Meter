@@ -6,7 +6,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
-import hev.htproxy.TProxyService
+import com.wgtunnel.hevtunnel.TProxyService
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -60,7 +60,6 @@ class SpeedLimitVpnService : VpnService() {
                 .addAddress("fd00:77::1", 128)
                 .addRoute("::", 0)
                 .addDnsServer("1.1.1.1")
-                .addDisallowedApplication(packageName)
             tun = builder.establish() ?: error("تعذر إنشاء واجهة VPN المحلية")
 
             val config = """
