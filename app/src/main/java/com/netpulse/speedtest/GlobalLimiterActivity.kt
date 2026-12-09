@@ -18,7 +18,13 @@ import androidx.compose.ui.unit.sp
 
 class GlobalLimiterActivity : ComponentActivity() {
     private val vpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) startLimiter()
+        if (result.resultCode == RESULT_OK) {
+            startLimiter()
+        } else {
+            getSharedPreferences("live_meter", MODE_PRIVATE)
+                .edit().putBoolean(GlobalLimiterVpnService.KEY_ENABLED, false).apply()
+            recreate()
+        }
     }
 
     private fun startLimiter() {
