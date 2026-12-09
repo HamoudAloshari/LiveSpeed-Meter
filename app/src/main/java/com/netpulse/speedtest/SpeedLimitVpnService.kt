@@ -7,7 +7,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import com.wgtunnel.hevtunnel.TProxyService
+import org.amnezia.awg.hevtunnel.TProxyService
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
