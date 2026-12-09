@@ -233,7 +233,7 @@ class GlobalLimiterVpnService : VpnService() {
         private const val CHANNEL = "global_limiter_channel"
         private const val NOTIFICATION_ID = 52
         private const val TAG = "LiveSpeedLimiter"
-        private const val DEFAULT_RATE = 50L * 1024L
+        private const val DEFAULT_RATE = 100L * 1024L
         private const val CONNECT_TIMEOUT = 10_000
         private const val UDP_TIMEOUT = 60_000
         private const val RELAY_BUFFER = 16 * 1024
