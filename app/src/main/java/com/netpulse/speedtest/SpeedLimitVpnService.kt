@@ -6,6 +6,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import androidx.core.app.NotificationCompat
 import com.wgtunnel.hevtunnel.TProxyService
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -32,11 +33,12 @@ class SpeedLimitVpnService : VpnService() {
 
     private fun startTunnel() {
         if (started.get()) return
-        val notification = Notification.Builder(this, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle("LiveSpeed Meter • محدد السرعة")
             .setContentText("المحدد المحلي يعمل")
             .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
         if (Build.VERSION.SDK_INT >= 26) {
             val manager = getSystemService(NotificationManager::class.java)
