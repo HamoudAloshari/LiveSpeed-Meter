@@ -181,16 +181,21 @@ internal class LocalSocks5RateLimitProxy(
     }
 
     private fun copyLimited(from: Socket, to: Socket, limiter: TokenBucket) {
-        val buffer = ByteArray(16 * 1024)
+        val buffer = ByteArray(4096)
         try {
             val input = from.getInputStream()
             val output = to.getOutputStream()
             while (running.get()) {
                 val count = input.read(buffer)
                 if (count < 0) break
-                limiter.acquire(count)
-                output.write(buffer, 0, count)
-                output.flush()
+                var offset = 0
+                while (offset < count && running.get()) {
+                    val chunk = minOf(1024, count - offset)
+                    limiter.acquire(chunk)
+                    output.write(buffer, offset, chunk)
+                    output.flush()
+                    offset += chunk
+                }
             }
         } catch (_: Exception) {
         } finally {
