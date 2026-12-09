@@ -57,8 +57,10 @@ class SpeedLimitVpnService : VpnService() {
                 .setMtu(1500)
                 .addAddress("10.77.0.1", 32)
                 .addRoute("0.0.0.0", 0)
+                .addAddress("fd00:77::1", 128)
+                .addRoute("::", 0)
                 .addDnsServer("1.1.1.1")
-            if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)
+                .addDisallowedApplication(packageName)
             tun = builder.establish() ?: error("تعذر إنشاء واجهة VPN المحلية")
 
             val config = """
@@ -85,8 +87,10 @@ class SpeedLimitVpnService : VpnService() {
             nativeThread = Thread({
                 try {
                     val ok = TProxyService.TProxyStartService(configFile.absolutePath, fd)
-                    if (!ok) Log.e(TAG, "Hev tun2socks failed to start")
-                    else nativeStarted.set(true)
+                    if (!ok) {
+                        Log.e(TAG, "Hev tun2socks failed to start")
+                        stopTunnel()
+                    } else nativeStarted.set(true)
                 } catch (t: Throwable) {
                     Log.e(TAG, "Unable to start native tun2socks engine", t)
                     getSharedPreferences("live_meter", MODE_PRIVATE).edit()
