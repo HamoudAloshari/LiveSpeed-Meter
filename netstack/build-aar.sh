@@ -39,12 +39,18 @@ go version
 echo "==> Resolve modules"
 go mod tidy
 
+# gomobile validates that x/mobile is part of this module's dependency graph.
+# Register the exact pinned tool version before installing its commands.
+MOBILE_VERSION="v0.0.0-20260709172247-6129f5bee9d5"
+go get -tool "golang.org/x/mobile/cmd/gomobile@${MOBILE_VERSION}"
+go get -tool "golang.org/x/mobile/cmd/gobind@${MOBILE_VERSION}"
+
 echo "==> Compile check (host arch, no cgo) before binding"
 GOFLAGS=-mod=mod go build ./...
 
 echo "==> Install gomobile + gobind"
-go install golang.org/x/mobile/cmd/gomobile@latest
-go install golang.org/x/mobile/cmd/gobind@latest
+go install "golang.org/x/mobile/cmd/gomobile@${MOBILE_VERSION}"
+go install "golang.org/x/mobile/cmd/gobind@${MOBILE_VERSION}"
 export PATH="$(go env GOPATH)/bin:$PATH"
 
 case "$TARGETS" in
