@@ -87,20 +87,15 @@ class SpeedLimitVpnService : VpnService() {
             started.set(true)
             nativeThread = Thread({
                 try {
-                    val ok = TProxyService.TProxyStartService(configFile.absolutePath, fd)
-                    if (!ok) {
-                        Log.e(TAG, "Hev tun2socks failed to start")
+                    TProxyService.TProxyStartService(configFile.absolutePath, fd)
+                    nativeStarted.set(true)
+                    if (started.get()) {
                         getSharedPreferences("live_meter", MODE_PRIVATE).edit()
-                            .putBoolean("vpn_running", false)
-                            .putString("vpn_error", "تعذر بدء محرك تمرير TCP/UDP").apply()
-                        stopTunnel()
-                    } else {
-                        nativeStarted.set(true)
-                        if (started.get()) {
-                            getSharedPreferences("live_meter", MODE_PRIVATE).edit().putBoolean("vpn_running", true).remove("vpn_error").apply()
-                        } else if (nativeStarted.getAndSet(false)) {
-                            TProxyService.TProxyStopService()
-                        }
+                            .putBoolean("vpn_running", true)
+                            .remove("vpn_error")
+                            .apply()
+                    } else if (nativeStarted.getAndSet(false)) {
+                        TProxyService.TProxyStopService()
                     }
                 } catch (t: Throwable) {
                     Log.e(TAG, "Unable to start native tun2socks engine", t)
