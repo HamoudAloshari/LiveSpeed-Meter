@@ -51,6 +51,6 @@ internal class BandwidthLimiter(initialBytesPerSecond: Long) {
 
     private companion object {
         fun burstCapacity(bytesPerSecond: Long): Long =
-            max(1024L, bytesPerSecond / 4L)
+            max(512L, bytesPerSecond / 50L)
     }
 }
