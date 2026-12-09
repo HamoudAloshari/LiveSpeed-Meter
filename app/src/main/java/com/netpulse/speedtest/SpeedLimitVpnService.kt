@@ -129,7 +129,7 @@ class SpeedLimitVpnService : VpnService() {
         try { tun?.close() } catch (_: Exception) {}
         tun = null
         getSharedPreferences("live_meter", MODE_PRIVATE).edit().putBoolean("vpn_running", false).apply()
-        if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)
+        if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else stopForeground(true)
     }
 
     override fun onRevoke() { stopTunnel(); stopSelf(); super.onRevoke() }
